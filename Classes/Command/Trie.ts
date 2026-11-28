@@ -138,7 +138,7 @@ export default class Trie {
 
     /**
      * Query the size of the Trie.
-     * @returns The size of the Trie, calculated starting from the root node of the Trie.
+     * @returns The size of the Trie, calculated starting from the root node of the Trie. Will always be a number greater than 0.
      */
     size(): number {
         return this.root.size();

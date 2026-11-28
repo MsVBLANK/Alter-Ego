@@ -12,7 +12,7 @@ import type GuildContext from "../GuildContext.ts";
 import Game from "../../Data/Game.ts";
 import type GameSettings from "../GameSettings.ts";
 import { createGuildContext } from "../../Modules/serverManager.ts";
-import autoUpdate from "../../Modules/updateHandler.js";
+import autoUpdate from "../../Modules/updateHandler.ts";
 import { loadGameSettingsAndPlayerDefaults } from "../../Modules/settingsLoader.ts";
 import ModeratorContext from "../Command/ModeratorContext.ts";
 import { MatchedInvocation, ValidatedInvocation } from "../Command/Invocation.ts";

@@ -13,8 +13,18 @@ import LeadAction from '../Data/Actions/LeadAction.ts';
 export const config = {
     name: "lead_moderator",
     description: "Makes the given player lead one or more followers.",
-    // TODO: Write help details.
-    details: ``,
+    details: `Makes the first player lead one or more other players. The other players must be following the first `
+        + `player by having used the \`follow\` command. After using the \`lead\` command, the first player will become `
+        + `the leader of a party consisting of them and all of the listed followers. When the party leader begins `
+        + `moving, all members will move together at the lowest speed of any member in the party, ensuring no one gets `
+        + `left behind. If the leader stops moving, or a party member becomes weary, they will all stop.\n\n`
+        + `When a party is formed, a whisper channel will be created for all party members to talk amongst themselves `
+        + `as they move from room to room. If new followers are added to the party, this channel will be deleted and `
+        + `recreated with the new members.\n\n`
+        + `You can view a player's party with the \`party\` command, as well as form a party between two or more `
+        + `players without having to use multiple commands. To remove one or more players from a party, use the `
+        + `\`dismiss\` command. To disband a party entirely, use the \`disband\` command.\n\n`
+        + `This command supports NPC latching. For more information, see the help details for the \`latch\` command.`,
     usableBy: "Moderator",
     aliases: ["lead"],
     requiresGame: true
@@ -25,8 +35,10 @@ export const config = {
  * @returns {string}
  */
 export function usage(settings) {
-    // TODO: Write examples.
-    return `${settings.commandPrefix}`;
+    return `${settings.commandPrefix}lead Kelly Luna\n`
+        + `${settings.commandPrefix}lead Roxanne Connie Mara\n`
+        + `${settings.commandPrefix}party invite Sadie Lanfang\n`
+        + `${settings.commandPrefix}party add Huiyu Colette`;
 }
 
 /**

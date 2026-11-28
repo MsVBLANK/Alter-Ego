@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//import * as disbandModeratorCommand from './disband_moderator.js';
-//import * as dismissModeratorCommand from './dismiss_moderator.js';
+import * as disbandModeratorCommand from './disband_moderator.js';
+import * as dismissModeratorCommand from './dismiss_moderator.js';
 import * as leadModeratorCommand from './lead_moderator.js';
 import ViewPartyAction from '../Data/Actions/ViewPartyAction.ts';
 import FormPartyAction from '../Data/Actions/FormPartyAction.ts';
@@ -17,8 +17,21 @@ import FormPartyAction from '../Data/Actions/FormPartyAction.ts';
 export const config = {
     name: "party_moderator",
     description: "Forms or displays a player's party.",
-    // TODO: Write help details.
-    details: ``,
+    details: `This command has two sub-commands:\n\n`
+        + `- **form**/**create**: Forms a party comprised of the given players. All players must be in the same room. `
+        + `The first player will become the leader of the party, and all subsequent players will become followers. `
+        + `From then on, whenever the party leader begins moving, all members will move together at the lowest speed `
+        + `of any member in the party. If the leader stops moving, or a party member becomes weary, they will all stop. `
+        + `When the party is formed, a whisper channel will be created for its members to talk amongst themselves as `
+        + `they move from room to room. Forming a party with this command will instantly set the positions of all `
+        + `followers to match that of the leader.\n`
+        + `- **view**: Displays the party of the given player. It will display whether or not they are a leader or a `
+        + `follower, and it will list any other followers in the party. It will also show if the given player is `
+        + `following anyone, even if they aren't being led in return. This sub-command supports NPC latching. `
+        + `For more information, see the help details for the \`latch\` command.\n\n`
+        + `You can remove one or more players from a party with the \`dismiss\` command. You can also disband the `
+        + `party entirely with the \`disband\` command. If a given player is following someone, you can make them stop `
+        + `doing so with the \`stop\` command, even if they aren't in a party with the player they're following.`,
     usableBy: "Moderator",
     aliases: ["party", "form"],
     requiresGame: true
@@ -29,8 +42,11 @@ export const config = {
  * @returns {string}
  */
 export function usage(settings) {
-    // TODO: Write examples.
-    return `${settings.commandPrefix}party`;
+    return `${settings.commandPrefix}party form Xenia 06\n`
+        + `${settings.commandPrefix}party create Kyra Ava Huiyu\n`
+        + `${settings.commandPrefix}form Jackie Kanda Florian Michio\n`
+        + `${settings.commandPrefix}party view Charlotte\n`
+        + `${settings.commandPrefix}party Fable`;
 }
 
 /**
@@ -53,8 +69,8 @@ export async function execute(game, message, command, args, moderator) {
             args.splice(0, 1);
     }
     // If the user wants to do something other than form or view a party, route their command appropriately.
-    //if (command === "disband") return await disbandModeratorCommand.execute(game, message, command, args, moderator);
-    //if (command === "dismiss") return await dismissModeratorCommand.execute(game, message, command, args, moderator);
+    if (command === "disband") return await disbandModeratorCommand.execute(game, message, command, args, moderator);
+    if (command === "dismiss") return await dismissModeratorCommand.execute(game, message, command, args, moderator);
     if (command === "lead") return await leadModeratorCommand.execute(game, message, command, args, moderator);
 
     const sentMessageInLatchChannel = moderator?.sentMessageInLatchChannel(message) ?? false;

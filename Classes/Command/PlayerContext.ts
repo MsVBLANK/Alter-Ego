@@ -128,23 +128,12 @@ export default class PlayerContext extends Context {
     /**
      * The puzzles within the room.
      * May be undefined. Consumers should use the corresponding get method.
-     * @privateRemarks
-     * If the player is in a hiding spot, this should only be the child puzzle of the fixture associated with the hiding spot.
-     * I think, anyway. It might also be possible for it to be a puzzle with an identical name.
-     * - VM
-     * Update: It is not possible for it to be a puzzle with an identical name. The puzzle will only be considered accessible
-     * to a hidden player if that puzzle is a child puzzle of the fixture they're hiding in.
-     * - MS
      */
     #puzzles: Set<Puzzle> | undefined;
 
     /**
      * The room items within the room.
      * May be undefined. Consumers should use the corresponding get method.
-     * @privateRemarks
-     * If the player is in a hiding spot, this will only be the room items that are contained in the hiding spot, its child puzzle,
-     * or any room items contained in those recursively. It might be useful to create a `getTopContainer` method for room items.
-     * - VM
      */
     #roomItems: Set<RoomItem> | undefined;
 
@@ -315,31 +304,74 @@ export default class PlayerContext extends Context {
 
     /**
      * The puzzles within the room.
+     * If the player is in a hiding spot, this will only be the puzzle associated with the hiding spot.
      */
     get puzzles(): Set<Puzzle> {
-        // TODO: "I think, anyway"...?
-        // investigate what she meant by this, and implement puzzle lookup accordingly...
-        if (!this.#puzzles)
-            this.#puzzles = new Set(this.game.entityFinder.getPuzzles(undefined, this.room.id));
+        // Cache puzzles if not cached.
+        if (!this.#puzzles) {
+            // If player is hidden...
+            if (this.player.isHidden()) {
+                // Attempt to locate their hiding spot.
+                const spots = this.game.entityFinder.getFixtures(this.player.hidingSpot, this.player.location.id);
+                if (spots.length == 0)
+                    // If the hiding spot could not be located, then no puzzle is accessible.
+                    this.#puzzles = new Set();
+                else {
+                    const spot = spots[0]
+                    if (spot.childPuzzle === null)
+                        // If the hiding spot has no puzzle, then no puzzle is accessible.
+                        this.#puzzles = new Set();
+                    else
+                        // If the hiding spot has a child puzzle, then only that puzzle is accessible.
+                        this.#puzzles = new Set([spot.childPuzzle]);
+                }
+            } else
+                // The player is not hidden, and so the accessible puzzles are every puzzle in the room.
+                this.#puzzles = new Set(this.game.entityFinder.getPuzzles(undefined, this.room.id));
+        }
         return this.#puzzles;
     }
 
     /**
      * The room items within the room.
+     * If the player is in a hiding spot, this will only be the room items ultimately contained inside of the hiding spot.
      */
     get roomItems(): Set<RoomItem> {
-        // TODO: this is subject to similar uncertainty as puzzles...
+        // Cache room items if not cached.
         if (!this.#roomItems)
-            this.#roomItems = new Set(this.room.getContainedItems().filter(item => item.accessible));
+            // If player is hidden...
+            if (this.player.isHidden()) {
+                // Attempt to locate their hiding spot.
+                const spots = this.game.entityFinder.getFixtures(this.player.hidingSpot, this.player.location.id);
+                if (spots.length == 0)
+                    // If the hiding spot could not be located, then no room items are accessible.
+                    this.#roomItems = new Set();
+                else {
+                    // If the hiding spot could be located, then the accessible items are all items of the room whose top container is equal to the hiding spot.
+                    const spot = spots[0];
+                    this.#roomItems = new Set(
+                        this.game.entityFinder
+                            .getRoomItems(undefined, this.player.location.id)
+                            .filter((item) => item.getTopContainer() === spot),
+                    );
+                }
+            } else
+                // The player is not hidden, and so the accessible room items are every accessible room item in the room.
+                this.#roomItems = new Set(this.room.getContainedItems().filter(item => item.accessible));
         return this.#roomItems;
     }
 
     getLexicon(patterns: Pattern[], config: CommandConfig<Set<string>>): Token[] {
+        // Initialize sets for Prepositions and Constants, and an empty array for Tokens.
         const prepositions: Set<string> = new Set();
         const constants: Set<string> = new Set();
         const tokens: Token[] = [];
+        // Initialize the types to gather data from given the patterns to match against.
+        // Specifically, we use a reduce on the patterns aray to make a set by unioning a new set from all type sets of the patterns.
+        // "acc" in this context can then be thought to stand for "accumulator", as it accumulates the data on what types must be accounted for.
         const types = patterns.reduce((acc, pattern) => acc.union(pattern.types), new Set<Constructor<GameEntity>>());
 
+        // Initialize the Constants to be matched.
         for (const pattern of patterns) {
             for (const constant of pattern.constants) {
                 if (!constants.has(constant)) {
@@ -349,25 +381,56 @@ export default class PlayerContext extends Context {
             }
         }
 
+        // Gather and collect Player data if indicated by Patterns.
         if (types.has(Player)) {
-            for (const player of this.game.players.values()) {
-                if (!config?.playerNameStyle || config?.playerNameStyle === 2) {
-                    tokens.push(new EntityToken(player.displayName, player));
-                    if (config?.possessivePlayer)
+            // This block could be shrunk by moving the conditional check into a for loop, but will incur performance penalties
+            // that one can only hope will be optimized away by the V8 JIT engine.
+            if (config?.possessivePlayer) {
+                // PlayerNameStyle === 2 means that display name and real name should be taken into consideration.
+                if (config?.playerNameStyle === 2) {
+                    for (const player of this.game.players.values()) {
+                        tokens.push(new EntityToken(player.displayName, player));
                         tokens.push(new EntityToken(`${player.displayName}s`, player));
-                }
-                if (config?.playerNameStyle === 1 || config?.playerNameStyle === 2) {
-                    tokens.push(new EntityToken(player.name, player));
-                    if (config?.possessivePlayer)
+                        tokens.push(new EntityToken(player.name, player));
                         tokens.push(new EntityToken(`${player.name}s`, player));
+                    }
+                // PlayerNameStyle === 1 means PlayerContext should only take real name into consideration.
+                } else if (config?.playerNameStyle === 1) {
+                    for (const player of this.game.players.values()) {
+                        tokens.push(new EntityToken(player.name, player));
+                        tokens.push(new EntityToken(`${player.name}s`, player));
+                    }
+                // PlayerNameStyle === 0 or undefined means PlayerContext should only take display name into consideration.
+                } else {
+                    for (const player of this.game.players.values()) {
+                        tokens.push(new EntityToken(player.displayName, player));
+                        tokens.push(new EntityToken(`${player.displayName}s`, player));
+                    }
                 }
+            } else {
+                // PlayerNameStyle === 2 means that display name and real name should be taken into consideration.
+                if (config?.playerNameStyle === 2) {
+                    for (const player of this.game.players.values()) {
+                        tokens.push(new EntityToken(player.displayName, player));
+                        tokens.push(new EntityToken(player.name, player));
+                    }
+                // PlayerNameStyle === 1 means PlayerContext should only take real name into consideration.
+                } else if (config?.playerNameStyle === 1)
+                    for (const player of this.game.players.values())
+                        tokens.push(new EntityToken(player.name, player));
+                // PlayerNameStyle === 0 or undefined means PlayerContext should only take display name into consideration.
+                else
+                    for (const player of this.game.players.values())
+                        tokens.push(new EntityToken(player.displayName, player));
             }
         }
 
+        // Gather and collect EquipmentSlot data if indicated by Patterns.
         if (types.has(EquipmentSlot))
             for (const slot of this.player.inventory.values())
                 tokens.push(new EntityToken(slot.id, slot));
 
+        // Gather and collect InventoryItem data if indicated by Patterns.
         if (types.has(InventoryItem)) {
             for (const item of this.inventoryItems) {
                 if (item.prefab !== null && item.quantity > 0) {
@@ -385,6 +448,7 @@ export default class PlayerContext extends Context {
             }
         }
 
+        // Gather and collect RoomItem data if indicated by Patterns.
         if (types.has(RoomItem)) {
             for (const item of this.roomItems) {
                 if (item.prefab !== null && item.quantity > 0) {
@@ -402,6 +466,7 @@ export default class PlayerContext extends Context {
             }
         }
 
+        // Gather and collect Fixture data if indicated by Patterns.
         if (types.has(Fixture)) {
             for (const fixture of this.fixtures) {
                 const preposition = fixture.getPreposition();
@@ -413,6 +478,7 @@ export default class PlayerContext extends Context {
             }
         }
 
+        // Gather and collect Puzzle data if indicated by Patterns.
         if (types.has(Puzzle)) {
             for (const puzzle of this.puzzles) {
                 const preposition = puzzle.getPreposition();
@@ -424,18 +490,19 @@ export default class PlayerContext extends Context {
             }
         }
 
+        // Gather and collect Room data if indicated by Patterns.
         if (types.has(Room))
             for (const room of this.adjacentRooms) {
-                const spacedName = room.id.replace(/-/g, " ");
                 tokens.push(new EntityToken(room.id, room));
-                if (room.id !== spacedName)
-                    tokens.push(new EntityToken(room.id.replace(/-/g, " "), room));
+                tokens.push(new EntityToken(room.displayName, room));
             }
 
+        // Gather and collect Exit data if indicated by Patterns.
         if (types.has(Exit))
             for (const exit of this.exits.values())
                 tokens.push(new EntityToken(exit.name, exit));
 
+        // Gather and collect Gesture data if indicated by Patterns.
         if (types.has(Gesture))
             for (const gesture of this.gestures.values())
                 tokens.push(new EntityToken(gesture.id, gesture));

@@ -13,7 +13,7 @@ import { Collection, type GuildMember } from "discord.js";
 import Room from "../../Data/Room.ts";
 import { loadPlayerDefaults } from "../../Modules/settingsLoader.ts";
 import Game from "../../Data/Game.ts";
-import { appendRowsToSheet } from "../../Modules/sheets.js";
+import { appendRowsToSheet } from "../../Modules/sheets.ts";
 
 class AddPlayerInvocation extends ValidatedInvocation {
     static readonly targetRegex = /(?:<@!?)?(\d{17,20})(?:>)?/;
@@ -171,7 +171,7 @@ const command = new ModeratorCommand({
             await appendRowsToSheet(ctx.game.constants.playerSheetDataCells, playerCells, ctx.game.settings.spreadsheetID, true);
             await appendRowsToSheet(ctx.game.constants.inventorySheetDataCells, inventoryCells, ctx.game.settings.spreadsheetID, true);
             ctx.game.loadedEntitiesWithErrors.add("Players");
-    
+
             const successMessage = `<@${inv.member.id}> has been added to the game. `
                 + "After making any desired changes to the players and inventory items sheets, be sure to load players before disabling edit mode.";
             ctx.game.communicationHandler.sendToCommandChannel(successMessage);

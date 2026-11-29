@@ -13,6 +13,7 @@ import PrettyPrinter from "./PrettyPrinter.ts";
 import ClientCommandHandler, { type CommandType, type CommandOf } from "./ClientCommandHandler.ts";
 import ClientInteractableManager from "./ClientInteractableManager.ts";
 import ClientInteractionHandler from "./ClientInteractionHandler.ts";
+import ClientEmojiManager from "./ClientEmojiManager.ts";
 import type Game from "../Data/Game.ts";
 import BotCommand from "./BotCommand.ts";
 import ModeratorCommand from "./ModeratorCommand.ts";
@@ -105,6 +106,10 @@ export default class ClientContext {
 	 * A set of functions for handling Interactions.
 	 */
 	readonly interactionHandler: ClientInteractionHandler;
+    /**
+     * A set of functions for handling emojis, including caching and mirroring.
+     */
+    readonly emojiManager: ClientEmojiManager;
 	/**
 	 * A timeout which updates the client user's presence every 30 seconds.
 	 */
@@ -127,6 +132,7 @@ export default class ClientContext {
 		this.prettyPrinter = new PrettyPrinter();
 		this.interactableManager = new ClientInteractableManager(this.#game);
 		this.interactionHandler = new ClientInteractionHandler(this.#game);
+        this.emojiManager = ClientEmojiManager.Instance(this);
 		this.#presenceUpdateInterval = setInterval(
 			() => this.updatePresence(),
 			30 * 1000

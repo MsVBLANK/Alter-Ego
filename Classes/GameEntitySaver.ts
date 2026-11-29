@@ -109,8 +109,10 @@ export default class GameEntitySaver {
             this.#game.puzzles.forEach(puzzle => {
                 let requirementStrings: string[] = [];
                 puzzle.requirementsStrings.forEach(requirementString => {
-                    if (requirementString.type === "") requirementStrings.push(requirementString.entityId);
-                    else requirementStrings.push(`${requirementString.type}: ${requirementString.entityId}`);
+                    let requirementStringValue = requirementString.inverted ? '!' : '';
+                    if (requirementString.type === "") requirementStringValue += requirementString.entityId;
+                    else requirementStringValue += `${requirementString.type}: ${requirementString.entityId}`;
+                    requirementStrings.push(requirementStringValue);
                 });
                 puzzleValues.push([
                     puzzle.name,

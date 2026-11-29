@@ -502,6 +502,8 @@ interface PuzzleRequirement {
     type: string;
     /** The ID of the required entity. */
     entityId: string;
+    /** Whether the requirement must NOT be met in order to be considered satisfied. */
+    inverted: boolean;
 }
 ```
 
@@ -526,6 +528,16 @@ Flags can additionally be listed as requirements. However, they **must** be pref
 ID. If a Flag is a requirement, its [value script](flag.md#value-script) will be evaluated first, if it has one.
 It must either have a String value that is not empty, or have a Boolean value that is `true`
 for the requirement to be considered met.
+
+Any requirement can be inverted by prefixing the entire requirement string with an exclamation point (`!`).
+For example, `!POWER SWITCH`, `!Event: BLACKOUT`, and `!Flag: PRECIPITATION` are inverted requirements.
+An inverted requirement is considered met when the opposite of its normal criteria is true. In other words:
+
+- An inverted Puzzle requirement is met when the Puzzle is **not** solved.
+- An inverted Event requirement is met when the Event is **not** ongoing.
+- An inverted Prefab requirement is met when the Player does **not** have an Inventory Item based on the Prefab.
+- An inverted Flag requirement is met when the Flag has an empty String value, or has a value of any
+  other type that is **not** `true`.
 
 In order for a Puzzle to be made accessible, _all_ of its requirements must be met.
 

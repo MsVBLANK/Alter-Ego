@@ -42,7 +42,9 @@ export interface PuzzleRequirement {
     /** The type of entity required. */
     type: string;
     /** The ID of the entity required. */
-    entityId: string
+    entityId: string;
+    /** Whether the requirement must NOT be met in order to be considered satisfied. */
+    inverted: boolean;
 }
 
 export interface PuzzleCommandSet {
@@ -561,9 +563,15 @@ export default class Puzzle extends ItemContainer implements PersistentGameEntit
      * Flag and Prefab requirements are evaluated dynamically, so those are skipped over in this function.
      */
     checkStaticRequirementsMet(): boolean {
-        for (const requirement of this.requirements) {
-            if (requirement instanceof Puzzle && !requirement.solved || requirement instanceof Event && !requirement.ongoing)
-                return false;
+        for (let i = 0; i < this.requirements.length; i++) {
+            const requirement = this.requirements[i];
+            const inverted = this.requirementsStrings[i]?.inverted === true;
+            if (requirement instanceof Puzzle) {
+                if (inverted ? requirement.solved : !requirement.solved) return false;
+            }
+            else if (requirement instanceof Event) {
+                if (inverted ? requirement.ongoing : !requirement.ongoing) return false;
+            }
         }
         return true;
     }
@@ -577,25 +585,37 @@ export default class Puzzle extends ItemContainer implements PersistentGameEntit
      * @returns Whether or not the puzzle's requirements have all been met.
      */
     checkRequirementsMet(player: Player, item: ItemInstance, requiredItems: ItemInstance[]): boolean {
-        for (const requirement of this.requirements) {
-            if (requirement instanceof Puzzle && !requirement.solved || requirement instanceof Event && !requirement.ongoing)
-                return false;
+        for (let i = 0; i < this.requirements.length; i++) {
+            const requirement = this.requirements[i];
+            const inverted = this.requirementsStrings[i]?.inverted === true;
+            if (requirement instanceof Puzzle) {
+                if (inverted ? requirement.solved : !requirement.solved) return false;
+            }
+            else if (requirement instanceof Event) {
+                if (inverted ? requirement.ongoing : !requirement.ongoing) return false;
+            }
             else if (requirement instanceof Flag) {
                 if (requirement.valueScript !== "") {
                     const value = requirement.evaluate(requirement.valueScript, player);
                     requirement.setValue(value, true, player);
                 }
-                if (typeof requirement.value === 'string' && (requirement.value === null || requirement.value === "")) return false;
-                if (typeof requirement.value !== 'string' && requirement.value !== true) return false;
+                let satisfied = true;
+                if (typeof requirement.value === 'string' && (requirement.value === null || requirement.value === ""))
+                    satisfied = false;
+                if (typeof requirement.value !== 'string' && requirement.value !== true)
+                    satisfied = false;
+                if (inverted ? satisfied : !satisfied) return false;
             }
             else if (requirement instanceof Prefab) {
-                if (item && item.prefab.id !== requirement.id) return false;
+                let satisfied = false;
+                if (item && item.prefab.id === requirement.id) satisfied = true;
                 else if (!item) {
                     const requiredItem = player ? player.findItem(requirement.id) : undefined;
-                    if (!requiredItem) return false;
-                    else if (!requiredItems.includes(requiredItem))
+                    satisfied = requiredItem !== undefined && requiredItem !== null;
+                    if (!inverted && satisfied && !requiredItems.includes(requiredItem))
                         requiredItems.push(requiredItem);
                 }
+                if (inverted ? satisfied : !satisfied) return false;
             }
         }
         return true;
@@ -738,7 +758,7 @@ export default class Puzzle extends ItemContainer implements PersistentGameEntit
             case "parentFixture": return this.parentFixture?.name ?? "";
             case "type": return this.type;
             case "accessible": return this.accessible ? "TRUE" : "FALSE";
-            case "requirements": return this.requirementsStrings.map(requirement => (requirement.type ? `${requirement.type}: ` : ``) + `${requirement.entityId}`).join(", ");
+            case "requirements": return this.requirementsStrings.map(requirement => (requirement.inverted ? "!" : "") + (requirement.type ? `${requirement.type}: ` : ``) + `${requirement.entityId}`).join(", ");
             case "solutions": return this.solutions.join(", ");
             case "remainingAttempts": return isNaN(this.remainingAttempts) ? "" : String(this.remainingAttempts);
             case "commandSetsString": return this.commandSetsString;

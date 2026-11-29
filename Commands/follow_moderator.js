@@ -12,8 +12,19 @@ import FollowAction from '../Data/Actions/FollowAction.ts';
 export const config = {
     name: "follow_moderator",
     description: "Makes the given player follow another player.",
-    // TODO: Write help details.
-    details: ``,
+    details: `Makes the first player follow the second player. Both players must be in the same room. The first player—`
+        + `the follower—will no longer be able to move of their own volition. Instead, when the second player starts `
+        + `moving, the follower will automatically start moving in the same direction. They will move at their own `
+        + `speed, or the speed of the player they're following—whichever is lower.\n\n`
+        + `The second player will be notified that they are being followed. If the follower isn't fast enough to keep `
+        + `up with them, they will stop following them. This will happen if the second player reaches their destination `
+        + `before their follower, and the follower doesn't see them in the room by the time they reach it.\n\n`
+        + `If you wish to make the two players move synchronously with each other, you can use the \`lead\` command `
+        + `after making the first player follow the second player to form a party between them. Or, you can use the `
+        + `\`party\` command to form a party between them instantaneously. When players are in a party, they will `
+        + `travel together at the lowest speed of all players in the party, ensuring no one gets left behind.\n\n`
+        + `To make the follower stop following the second player, use the \`stop\` command.\n\n`
+        + `This command supports NPC latching. For more information, see the help details for the \`latch\` command.`,
     usableBy: "Moderator",
     aliases: ["follow"],
     requiresGame: true
@@ -24,8 +35,8 @@ export const config = {
  * @returns {string}
  */
 export function usage(settings) {
-    // TODO: Write examples.
-    return `${settings.commandPrefix}`;
+    return `${settings.commandPrefix}follow Kelly Luna\n`
+        + `${settings.commandPrefix}follow Elijah Flint`;
 }
 
 /**

@@ -4,6 +4,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type Puzzle from '../../Data/Puzzle.ts';
+import type Event from '../../Data/Event.ts';
+import type Flag from '../../Data/Flag.ts';
 
 describe('Puzzle test', () => {
     beforeAll(async () => {
@@ -186,6 +188,113 @@ describe('Puzzle test', () => {
             test('weight that differs only beyond 3 decimal places still matches', () => {
                 const puzzle = testGame.entityFinder.getPuzzle('SCALE');
                 expect(puzzle.getSolutionSatisfiedByWeight('99.00009')).toBe('99.0001');
+            });
+        });
+    });
+
+    describe('checkRequirementsMet', () => {
+        describe('non-inverted requirements', () => {
+            let powerSwitch: Puzzle;
+
+            beforeAll(() => {
+                powerSwitch = testGame.entityFinder.getPuzzle('POWER SWITCH');
+            });
+
+            afterEach(() => {
+                if (powerSwitch) powerSwitch.solved = true;
+            });
+
+            test('a solved Puzzle requirement is met without a type prefix', () => {
+                const floor1Button = testGame.entityFinder.getPuzzle('FLOOR 1 BUTTON');
+                expect(floor1Button.requirementsStrings[0]).toMatchObject({ type: '', entityId: 'POWER SWITCH' });
+                powerSwitch.solved = true;
+                expect(floor1Button.checkStaticRequirementsMet()).toBe(true);
+                expect(floor1Button.checkRequirementsMet(undefined, undefined, [])).toBe(true);
+                powerSwitch.unsolve();
+                expect(floor1Button.checkStaticRequirementsMet()).toBe(false);
+                expect(floor1Button.checkRequirementsMet(undefined, undefined, [])).toBe(false);
+            });
+
+            test('an explicit "Puzzle: " prefix is parsed as a non-inverted Puzzle requirement', () => {
+                const television1 = testGame.entityFinder.getPuzzle('TELEVISION 1');
+                expect(television1.requirementsStrings[0]).toMatchObject({ type: 'Puzzle', entityId: 'POWER SWITCH' });
+                powerSwitch.solved = true;
+                expect(television1.checkStaticRequirementsMet()).toBe(true);
+                powerSwitch.unsolve();
+                expect(television1.checkStaticRequirementsMet()).toBe(false);
+            });
+        });
+
+        describe('inverted requirements', () => {
+            let blackout: Event;
+            let powerSwitch: Puzzle;
+            let precipitation: Flag;
+
+            beforeAll(() => {
+                blackout = testGame.entityFinder.getEvent('BLACKOUT');
+                powerSwitch = testGame.entityFinder.getPuzzle('POWER SWITCH');
+                precipitation = testGame.entityFinder.getFlag('PRECIPITATION');
+            });
+
+            afterEach(() => {
+                if (blackout) blackout.ongoing = false;
+                if (powerSwitch) powerSwitch.solved = true;
+                if (precipitation) {
+                    precipitation.valueScript = "findEvent('RAIN').ongoing === true || findEvent('SNOW').ongoing === true";
+                    precipitation.value = false;
+                }
+            });
+
+            test('inverted Event requirement is met only while the event is not ongoing', () => {
+                const callButton = testGame.entityFinder.getPuzzle('CALL BUTTON', 'floor-1-hall-1', 'interact');
+                blackout.ongoing = false;
+                expect(callButton.checkStaticRequirementsMet()).toBe(true);
+                expect(callButton.checkRequirementsMet(undefined, undefined, [])).toBe(true);
+                blackout.ongoing = true;
+                expect(callButton.checkStaticRequirementsMet()).toBe(false);
+                expect(callButton.checkRequirementsMet(undefined, undefined, [])).toBe(false);
+            });
+
+            test('inverted Puzzle requirement is met only while the puzzle is not solved', () => {
+                const piano = testGame.entityFinder.getPuzzle('PIANO');
+                powerSwitch.solved = true;
+                expect(piano.checkStaticRequirementsMet()).toBe(false);
+                expect(piano.checkRequirementsMet(undefined, undefined, [])).toBe(false);
+                powerSwitch.unsolve();
+                expect(piano.checkStaticRequirementsMet()).toBe(true);
+                expect(piano.checkRequirementsMet(undefined, undefined, [])).toBe(true);
+            });
+
+            test('inverted Puzzle requirement without a type prefix is parsed as inverted', () => {
+                const cabinet = testGame.entityFinder.getPuzzle('CABINET');
+                expect(cabinet.requirementsStrings[0]).toMatchObject({ type: '', entityId: 'POWER SWITCH', inverted: true });
+                powerSwitch.solved = true;
+                expect(cabinet.checkStaticRequirementsMet()).toBe(false);
+                powerSwitch.unsolve();
+                expect(cabinet.checkStaticRequirementsMet()).toBe(true);
+            });
+
+            test('inverted Prefab requirement is met only while the item is absent', () => {
+                const gameLogout = testGame.entityFinder.getPuzzle('GAME LOGOUT');
+                const kyra = testGame.entityFinder.getPlayer('Kyra');
+                const furball = testGame.entityFinder.getRoomItem('FURBALL', 'library');
+                expect(gameLogout.checkRequirementsMet(kyra, undefined, [])).toBe(true);
+                expect(gameLogout.checkRequirementsMet(kyra, furball, [])).toBe(false);
+            });
+
+            test('inverted Flag requirement is met while its value is null, empty, or not true', () => {
+                const television = testGame.entityFinder.getPuzzle('TELEVISION');
+                precipitation.valueScript = '';
+                precipitation.value = '';
+                expect(television.checkRequirementsMet(undefined, undefined, [])).toBe(true);
+                precipitation.value = 'something';
+                expect(television.checkRequirementsMet(undefined, undefined, [])).toBe(false);
+                precipitation.value = false;
+                expect(television.checkRequirementsMet(undefined, undefined, [])).toBe(true);
+                precipitation.value = true;
+                expect(television.checkRequirementsMet(undefined, undefined, [])).toBe(false);
+                precipitation.value = null;
+                expect(television.checkRequirementsMet(undefined, undefined, [])).toBe(true);
             });
         });
     });

@@ -69,7 +69,7 @@ export default class InflictAction extends Action {
         if (status.behaviorAttributes.has("no channel")) {
             this.location.leaveChannel(this.player);
             const stayInHidingSpot = status.id === "hidden" && inflictedByLoading && !!this.player.hidingSpot;
-            if (status.behaviorAttributes.has("hidden") && !this.player.party && !stayInHidingSpot)
+            if (!status.behaviorAttributes.has("hidden") || !this.player.party && !stayInHidingSpot)
                 removeFromWhisperNarration = this.getGame().notificationGenerator.generateNoChannelLeaveWhisperNotification(this.player, status.id);
         }
         if (status.behaviorAttributes.has("no hearing")) {

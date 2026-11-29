@@ -1428,7 +1428,7 @@ export default class ClientInteractableManager {
             // Check if we can make the player select a single item from their inventory to attempt the puzzle with.
             const itemSolutions = puzzle.solutions.filter(solution => solution.startsWith("Item:") || solution.startsWith("InventoryItem:") || solution.startsWith("Prefab:"));
             const noMultiItemSolutions = itemSolutions.every(solution => !solution.includes("+"));
-            const puzzleRequiresOneItem = puzzle.requirementsStrings.filter(requirement => requirement.type === "Prefab").length === 1 || itemSolutions.length > 0 && noMultiItemSolutions;
+            const puzzleRequiresOneItem = puzzle.requirementsStrings.filter(requirement => requirement.type === "Prefab" && !requirement.inverted).length === 1 || itemSolutions.length > 0 && noMultiItemSolutions;
             const playerCanSelectItem = puzzleRequiresOneItem && inventoryItems.length > 0;
             if (Puzzle.SimpleInteractTypes.has(puzzle.type) || puzzle.type.endsWith("probability")) {
                 if (playerCanSelectItem)

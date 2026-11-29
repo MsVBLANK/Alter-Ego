@@ -1282,7 +1282,13 @@ export default class GameEntityLoader extends GameEntityManager {
                 let requirements: string[] = sheet[row][columnRequiresStrings] ? sheet[row][columnRequiresStrings].split(',') : [];
                 let requirementsStrings: PuzzleRequirement[] = [];
                 requirements.forEach(requirement => {
-                    let requirementDisplay: string[] = requirement.split(':').length > 1 ? requirement.split(':') : ['', requirement];
+                    let requirementString = requirement.trim();
+                    let inverted = false;
+                    if (requirementString.startsWith("!")) {
+                        inverted = true;
+                        requirementString = requirementString.slice(1).trim();
+                    }
+                    let requirementDisplay: string[] = requirementString.split(':').length > 1 ? requirementString.split(':') : ['', requirementString];
                     let requirementType = requirementDisplay[0].trim();
                     const requirementTypeUpper = requirementType.toUpperCase();
                     let requirementId = Game.generateValidEntityName(requirementDisplay[1]);
@@ -1290,7 +1296,7 @@ export default class GameEntityLoader extends GameEntityManager {
                     else if (requirementTypeUpper === "EVENT") requirementType = "Event";
                     else if (requirementTypeUpper === "FLAG") requirementType = "Flag";
                     else if (requirementTypeUpper === "PREFAB" || requirementTypeUpper === "ITEM" || requirementTypeUpper === "ROOMITEM" || requirementTypeUpper === "INVENTORYITEM") requirementType = "Prefab";
-                    requirementsStrings.push({ type: requirementType, entityId: requirementId });
+                    requirementsStrings.push({ type: requirementType, entityId: requirementId, inverted: inverted });
                 });
                 const commandString = sheet[row][columnCommandsString] ? sheet[row][columnCommandsString].replace(/(?<=http(s?):.*?)\/(?! )(?=.*?(jpg|jpeg|png|webp|avif))/g, '\\').replace(/(?<=http(s?)):(?=.*?(jpg|jpeg|png|webp|avif))/g, '@') : "";
                 let commandSets: PuzzleCommandSet[] = [];

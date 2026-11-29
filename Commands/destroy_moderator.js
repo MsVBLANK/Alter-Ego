@@ -16,13 +16,15 @@ export const config = {
     name: "destroy_moderator",
     description: "Destroys an item.",
     details: `Destroys an item in the specified location or in the player's inventory. `
-        + `The prefab ID or container identifier of the item must be given.\n\n`
+        + `The prefab ID or container identifier of the item must be given. A quantity can also be set by supplying a number before `
+        + `the item's identifier. If no quantity is given, the item's entire quantity will be destroyed.\n\n`
         + `To destroy a room item, the display name or ID of the room it's in must be given at the end of the command, following "at". `
         + `To destroy an inventory item, the name of the player must be given followed by \`'s\` before the item's identifier.\n\n`
         + `It is possible to specify the container from which to destroy the item. To do so, add the container's preposition or "in" `
         + `after the item's identifier, followed by the container's name. If the container is another item, its identifier or prefab `
         + `ID must be used. The ID of the inventory slot to destroy the item from can also be specified, followed by "of". `
-        + `If you enter "all" in place of an item's identifier and specify a container, all items in that container will be destroyed.\n\n`
+        + `If you enter "all" in place of an item's identifier and specify a container, all items in that container will be destroyed.`
+        + `However, when destroying all items in a container, a quantity cannot be specified for any given item.\n\n`
         + `It is also possible to destroy an inventory item by specifying only the ID of the equipment slot it's equipped to `
         + `instead of the item's identifier. This will destroy whatever is equipped to that equipment slot.\n\n`
         + `Note that if you destroy an inventory item, the player will be notified if it is an item they have equipped, and its `
@@ -39,14 +41,14 @@ export const config = {
 export function usage(settings) {
     return `${settings.commandPrefix}destroy VOLLEYBALL at beach\n`
         + `${settings.commandPrefix}ds CAN OF GASOLINE on SHELVES at Warehouse\n`
-        + `${settings.commandPrefix}destroy NOTE in LOCKER 1 at Men's Locker Room\n`
+        + `${settings.commandPrefix}destroy 3 NOTE in LOCKER 1 at Men's Locker Room\n`
         + `${settings.commandPrefix}ds WRENCH in TOOL BOX 1 at beach-house\n`
         + `${settings.commandPrefix}destroy WHITE GLOVES in BREAST POCKET of TUXEDO 3 at dressing room\n`
         + `${settings.commandPrefix}ds all in TRASH CAN at lounge\n`
         + `${settings.commandPrefix}destroy Nero's KATANA\n`
         + `${settings.commandPrefix}ds Yuda's RIGHT HAND\n`
         + `${settings.commandPrefix}destroy Vivian's VIVIANS LAPTOP in VIVIANS SATCHEL\n`
-        + `${settings.commandPrefix}ds SHOTPUT BALL in Cassie's MAIN POCKET of LARGE BACKPACK 1\n`
+        + `${settings.commandPrefix}ds 2 SHOTPUT BALL in Cassie's MAIN POCKET of LARGE BACKPACK 1\n`
         + `${settings.commandPrefix}destroy all in Hitoshi's HITOSHIS TROUSERS\n`
         + `${settings.commandPrefix}ds all in Evad's FRONT POCKET of DENIM OVERALLS 6`;
 }
@@ -66,6 +68,22 @@ export async function execute(game, message, command, args, moderator) {
     if (args[0].toLowerCase() === "all") {
         destroyAll = true;
         args.splice(0, 1);
+    }
+
+    let quantity = 1;
+    let quantitySpecified = false;
+    if (args[0]?.match(/^\d+$/)) {
+        if (destroyAll)
+            return game.communicationHandler.reply(message, `A quantity cannot be specified when destroying all items.`);
+        quantitySpecified = true;
+        quantity = parseInt(args[0]);
+        args.splice(0, 1);
+        if (args[0]?.toLowerCase() === "all")
+            return game.communicationHandler.reply(message, `A quantity cannot be specified when destroying all items.`);
+        if (quantity < 1)
+            return game.communicationHandler.reply(message, `The quantity must be greater than or equal to 1.`);
+        if (args.length < 2)
+            return game.communicationHandler.reply(message, `Not enough arguments given. Usage:\n${usage(game.settings)}`);
     }
 
     const input = args.join(" ");
@@ -211,9 +229,12 @@ export async function execute(game, message, command, args, moderator) {
                 }
             }
             if (item === null) return game.communicationHandler.reply(message, `Couldn't find item "${parsedInput}" ${preposition} ${containerName}.`);
+            let destroyQuantity = quantitySpecified ? quantity : item.quantity;
+            if (quantitySpecified && !isNaN(item.quantity))
+                destroyQuantity = Math.min(destroyQuantity, item.quantity);
 
             const destroyAction = new DestroyRoomItemAction(game, message, undefined, room, true);
-            destroyAction.performDestroyRoomItem(item, item.quantity, true);
+            destroyAction.performDestroyRoomItem(item, destroyQuantity, true);
             destroyAction.sendSuccessMessageToCommandChannel();
         }
     }
@@ -336,19 +357,24 @@ export async function execute(game, message, command, args, moderator) {
                 }
             }
             if (item !== null && equipmentSlotId !== "") {
+                if (quantitySpecified && quantity !== 1)
+                    return game.communicationHandler.reply(message, `A quantity other than 1 cannot be specified when destroying an equipped item.`);
                 const destroyAction = new DestroyInventoryItemAction(game, message, player, player.location, true);
-                destroyAction.performDestroyInventoryItem(item, item.quantity, true, true);
+                destroyAction.performDestroyInventoryItem(item, quantitySpecified ? quantity : item.quantity, true, true);
                 destroyAction.sendSuccessMessageToCommandChannel();
                 return;
             }
         }
 
         if (item !== null) {
+            let destroyQuantity = quantitySpecified ? quantity : item.quantity;
+            if (quantitySpecified && !isNaN(item.quantity))
+                destroyQuantity = Math.min(destroyQuantity, item.quantity);
             if (containerName === "") containerName = `${item.slot} of ${item.container.identifier} in ${player.name}'s inventory`;
             if (item.container.prefab.preposition) preposition = item.container.prefab.preposition;
 
             const destroyAction = new DestroyInventoryItemAction(game, message, player, player.location, true);
-            destroyAction.performDestroyInventoryItem(item, item.quantity, true);
+            destroyAction.performDestroyInventoryItem(item, destroyQuantity, true);
             destroyAction.sendSuccessMessageToCommandChannel();
         }
         else return game.communicationHandler.reply(message, `Couldn't find "${parsedInput}" in ${player.name}'s inventory.`);

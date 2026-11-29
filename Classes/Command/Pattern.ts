@@ -608,112 +608,173 @@ export class Pattern implements PatternElement {
      * @param base - MatchData for the innerMatch to use. This is cloned, and if the pattern is both optional and fails to match, is returned as-is.
      */
     private innerMatch(base: MatchData): MatchData {
+        // First clone for "stem" data.
         let stem = base.clone();
 
-        // it is useful to know whether this is the root pattern. this can be intuited by how many consumers are known in data
+        // It is useful to know whether this is the root pattern.
+        // This can be intuited by how many consumers are known in data.
         const root = stem.hasConsumed.size === 1;
 
         let iterations = 0;
         let iterating = !stem.exhausted;
 
         while (iterating) {
+            // Second clone for iteration step.
             let data = stem.clone();
 
-            const unmatchedIndices: Set<number> = new Set();
-            const matchedIndices: Set<number> = new Set();
-            const nearMatchIndices: Collection<number, string[]> = new Collection();
+            // Initialize tracked indices.
 
+            /** All indices that are not matched. */
+            const unmatchedIndices: Set<number> = new Set();
             this.grammar.forEach((_, index) => {
                 unmatchedIndices.add(index);
             });
 
-            let finished = data.exhausted;
+            /**
+             * All indices that are matched.
+             * 
+             * Numbers in this set are authoritative over numbers in the unmatchedIndices set,
+             * that is to say, this set is the final source of truth for what is and is not matched
+             * based on set membership.
+             */
+            const matchedIndices: Set<number> = new Set();
 
+            /** Collection of indices pattern indices correlated to their near-match. */
+            const nearMatchIndices: Collection<number, string[]> = new Collection();
+
+            /** Whether this pattern has finished matching. */
+            let finished = data.exhausted;
+            /** The index for reading from the grammar pattern. */
             let grammarIndex = 0;
+            /**
+             * The pattern element at the current index of the grammar pattern.
+             * Set as part of the while-not-finished loop.
+             */
             let element: PatternElement;
 
             while (!finished) {
                 element = this.grammar[grammarIndex];
 
+                // If the element is a constant or multiconstant, try to match a constant token accordingly.
                 if (element instanceof Constant || element instanceof Multiconstant) {
-                    for (const token of data.stream) constant:{
+                    // Search for a satisfying ConstantToken in the data stream...
+                    for (const token of data.stream) {
                         if (token instanceof ConstantToken && element.satisfiedBy(token)) {
+                            // Once found, we push this match to the token match array for this element...
                             pushToInnerArray(data.matches, element, token);
+                            // ... Add this element index to the matched indices set...
                             matchedIndices.add(grammarIndex);
+                            // ... Mark this pattern as having consumed data...
                             data.hasConsumed.set(this, true);
-                            break constant;
+                            // ... And finally, break.
+                            break;
                         }
                     }
+                // If the element is a slot or multislot, try to match an entity token accordingly.
                 } else if (element instanceof Slot || element instanceof Multislot) {
+                    // Initialize an elementMatches array for holding satisfying EntityTokens.
                     let elementMatches: EntityToken<InstantiatedGameEntity>[] = [];
+                    // Search for a satisfying EntityToken in the data stream, and push any into the elementMatches array.
                     for (const token of data.stream) {
                         if (token instanceof EntityToken && element.satisfiedBy(token))
                             elementMatches.push(token);
                     }
+                    // If any satisfying EntityTokens are found...
                     if (elementMatches.length > 0) {
+                        // ... Then concatenate the elementMatches array into the token match array for this element...
                         concatToInnerArray(data.matches, element, elementMatches);
+                        // ... Mark this element index as matched...
                         matchedIndices.add(grammarIndex);
+                        // ... And mark this pattern as having consumed data.
                         data.hasConsumed.set(this, true);
                     }
+                // If the element is a preposition, try to match a preposition token accordingly.
                 } else if (element instanceof Preposition) {
-                    for (const token of data.stream) preposition:{
+                    // Search for a satisfying PrepositionToken in the data stream...
+                    for (const token of data.stream) {
                         if (token instanceof PrepositionToken) {
+                            // Once found, we push this match to the token match array for this element...
                             pushToInnerArray(data.matches, element, token);
+                            // ... Add this element index to the matched indices set...
                             matchedIndices.add(grammarIndex);
+                            // ... Mark this pattern as having consumed data...
                             data.hasConsumed.set(this, true);
-                            break preposition;
+                            // ... And finally, break.
+                            break;
                         }
                     }
+                // If the element is a glob, consume all following data into the match glob array.
                 } else if (element instanceof Glob) {
+                    // Initialize glob tracking
                     let globbed = data.index >= data.streams.length;
                     let stream = data.stream;
                     while (!globbed) {
-                        for (const token of stream) glob:{
+                        // Search for and insert SentinelToken into glob array.
+                        for (const token of stream) {
                             if (token instanceof SentinelToken) {
                                 data.glob.push(token.value);
-                                break glob;
+                                break;
                             }
                         }
+                        // Update globbed state and stream data.
                         if (data.index >= data.streams.length - 1) {
                             globbed = true;
                         } else stream = data.next();
                     }
+                    // Mark as matched and consumed.
                     matchedIndices.add(grammarIndex);
                     data.hasConsumed.set(this, true);
+                // If the element is a pocket, try to match a pocket token accordingly.
                 } else if (element instanceof Pocket) {
+                    // Initialize elementMatches as a filter output on the data stream.
                     let elementMatches: PocketToken<ItemInstance>[] = data.stream.filter(token => token instanceof PocketToken);
+                    // Concatenate any matches to the data element matches array, and mark as matched and consumed.
                     if (elementMatches.length > 0) {
                         concatToInnerArray(data.matches, element, elementMatches);
                         matchedIndices.add(grammarIndex);
                         data.hasConsumed.set(this, true);
                     }
+                // If the element is a pattern, try to match that pattern accordingly.
                 } else if (element instanceof Pattern) {
+                    // Mark the sub-pattern as having not consumed data, and then attempt to match it.
                     data.hasConsumed.set(element, false);
                     data = element.innerMatch(data);
+                    // If that pattern matched, then this pattern also matched, and is marked as such.
                     if (data.hasConsumed.get(element)) {
                         data.hasConsumed.set(this, true);
                     }
                     matchedIndices.add(grammarIndex);
                 }
 
+                // If the element was not a Pattern or Glob, and has not been matched, then we are in an erroneous state and must handle that.
                 if (!data.matches.has(element) && !(element instanceof Pattern) && !(element instanceof Glob)) {
-                    // this is an error state. if this pattern is optional, we should simply abandon matching this pattern.
+                    // This is an error state. If this pattern is optional, we should simply abandon matching this pattern.
                     if ((!this.mandatory || !data.hasConsumed.get(this)) && this.optional) return base;
-                    // this is an error state: we have gone over all possibilities, and the element has not been matched.
-                    // this kind of error severs the anchor between the token streams and the grammar pattern, even if there are still valid tokens to match to the pattern.
-                    // this section of code is tasked with the unenviable job of finding the nearest anchor for reorientation.
-                    // for this task, we will find the distance to the closest preposition or constant, and consider everything between here and there "unrecoverable".
-                    // no matter what, this now concludes with errors. the purpose of this is to minimize those errors.
+                    // This is an error state: We have gone over all possibilities, and the element has not been matched.
+                    // This kind of error severs the anchor between the token streams and the grammar pattern, even if there are still valid tokens to match to the pattern.
+                    // This section of code is tasked with the unenviable job of finding the nearest anchor for reorientation.
+                    // For this task, we will find the distance to the closest preposition or constant, and consider everything between here and there "unrecoverable".
+                    // No matter what, this now concludes with errors. The purpose of this is to minimize those errors.
+
+                    /** Whether we are searching for an anchor for recovery. */
                     let searchingPattern = true;
+                    /** Whether the pattern/stream anchor is a Preposition. */
                     let preposition = false;
+                    /** Whether the pattern/stream anchor is a Constant. */
                     let constant = false;
+                    /** The index for searching for a pattern anchor. */
                     let patternSearchIndex = grammarIndex + 1;
+                    /** The index for searching for a stream anchor. */
                     let streamSearchIndex = data.index + 1;
+                    /** The index a pattern anchor was found at. */
                     let patternAnchorIndex: number;
+                    /** The index a stream anchor was found at. */
                     let streamAnchorIndex: number;
 
                     while (searchingPattern) {
+                        // Update conditional.
                         if (patternSearchIndex >= this.grammar.length) searchingPattern = false;
+                        // Search for an anchor.
                         else if (this.grammar[patternSearchIndex] instanceof Constant || this.grammar[patternSearchIndex] instanceof Multiconstant || this.grammar[patternSearchIndex] instanceof Option) {
                             patternAnchorIndex = patternSearchIndex;
                             constant = true;
@@ -725,9 +786,13 @@ export class Pattern implements PatternElement {
                         } else patternSearchIndex++;
                     }
 
+                    // Initialize searchingStream based on whether a Constant anchor or a Preposition anchor was found.
+                    /** Whether we are searching for a match to the pattern anchor. */
                     let searchingStream = constant || preposition;
                     while (searchingStream) {
+                        // Update conditional.
                         if (streamSearchIndex >= data.streams.length) searchingStream = false;
+                        // Search for an anchor match.
                         else if (
                             data.streams[streamSearchIndex].filter(
                                 (token) =>
@@ -741,8 +806,8 @@ export class Pattern implements PatternElement {
                     }
 
                     if (patternAnchorIndex === undefined || streamAnchorIndex === undefined) {
-                        // this is the worst error state of this block. we are completely misaligned, and cannot realign ourselves.
-                        // since this pattern is not optional, we need to do a little bit of extra work to load in errors before returning.
+                        // This is the worst case error state of this block. We are completely misaligned, and cannot realign ourselves.
+                        // Since this pattern is not optional, we need to do a little bit of extra work to load in errors before returning.
                         const nearMatchGlob: string[] = [];
                         while (!data.exhausted) {
                             nearMatchGlob.push(data.stream.find((token) => token instanceof SentinelToken).value);
@@ -751,14 +816,16 @@ export class Pattern implements PatternElement {
 
                         return this.pushError(element, nearMatchGlob.join(" "), data);
                     } else {
+                        // This is the slightly better case error state of this block. We were completely misaligned, but managed to realign ourselves.
+                        // Extra recovery work follows.
                         const nearMatchGlob: string[] = [];
-                        // currentIndex must not be rolled into the for loop, or else iteration will run half as long as desired.
+                        // Defining currentIndex must not be rolled into the for loop, or else iteration will run half as long as desired.
                         const currentIndex = data.index;
 
                         for (let i = 0; i < streamAnchorIndex - currentIndex; i++) {
-                            // the logic here might be a little confusing. the streamAnchorIndex is our anchor to return to "normalcy".
-                            // in order to provide reasonably detailed and accurate error messages, we should "glob" everything between here and one index before the stream anchor.
-                            // we can then use this to provide an error message that says a required command argument was unfulfilled.
+                            // The logic here might be a little confusing. The streamAnchorIndex is our anchor to return to "normalcy".
+                            // In order to provide reasonably detailed and accurate error messages, we should "glob" everything between here and one index before the stream anchor.
+                            // We can then use this to provide an error message that says a required command argument was unfulfilled.
                             nearMatchGlob.push(data.stream.find((token) => token instanceof SentinelToken).value);
                             data.next();
                         }
@@ -770,6 +837,8 @@ export class Pattern implements PatternElement {
 
                     grammarIndex = patternAnchorIndex;
                 } else {
+                    // Error-free zone.
+                    // Continue on to exhaustion or error.
                     grammarIndex++;
 
                     if (!(element instanceof Pattern) && !(element instanceof Glob))
@@ -779,15 +848,18 @@ export class Pattern implements PatternElement {
                 }
             }
 
+            // Handle unmatched pattern indices.
             for (const index of unmatchedIndices) {
                 if (matchedIndices.has(index) || nearMatchIndices.has(index)) continue;
                 element = this.grammar[index];
+                // Generate error message for an unmatched Constant.
                 if (element instanceof Constant) {
                     if (element.error !== undefined)
                         data.errors.push(element.error(data.game));
                     else
                         data.errors.push(data.errorGenerator.generateSpecifyError(`"${element.value}"`));
                 }
+                // Generate error message for an unmatched Multiconstant.
                 else if (element instanceof Multiconstant) {
                     const formatter = new Intl.ListFormat('en', { style: 'long', type: 'disjunction' })
                     const values: string[] = [];
@@ -797,6 +869,7 @@ export class Pattern implements PatternElement {
                     else
                         data.errors.push(data.errorGenerator.generateSpecifyError(formatter.format(values)));
                 }
+                // Generate error message for an unmatched Slot or Multislot.
                 else if (element instanceof Slot || element instanceof Multislot) {
                     const formatter = new Intl.ListFormat('en', { style: 'long', type: 'disjunction' });
                     let values: string[] = [];
@@ -811,12 +884,14 @@ export class Pattern implements PatternElement {
                     else
                         data.errors.push(data.errorGenerator.generateSpecifyError(formatter.format(values.map((str) => "a " + str))));
                 }
+                // Generate error message for an unmatched Preposition.
                 else if (element instanceof Preposition) {
                     if (element.error !== undefined)
                         data.errors.push(element.error(data.game));
                     else
                         data.errors.push(data.errorGenerator.generateSpecifyError("a preposition"));
                 }
+                // Generate error message for an unmatched Pocket.
                 else if (element instanceof Pocket) {
                     if (element.error !== undefined)
                         data.errors.push(element.error(data.game));
@@ -832,10 +907,13 @@ export class Pattern implements PatternElement {
             }
 
             iterations++;
+            // IF (iterations is 1 AND errors are greater than zero) OR errors are equal to zero OR this is not repeatable: update stem to match new data
             if ((iterations === 1 && data.errors.length > 0) || data.errors.length === 0 || !this.repeatable) stem = data;
+            // IF this is not repeatable OR data has been exhausted OR errors are greater than zero: stop iterating
             if (!this.repeatable || data.exhausted || data.errors.length > 0) iterating = false;
         }
 
+        // IF optional AND not mandatory AND this has not consumed data AND errors are greater than zero: return base
         if (this.optional && !this.mandatory && !stem.hasConsumed.get(this) && stem.errors.length > 0) return base;
         else return stem;
     }
@@ -853,7 +931,7 @@ export class Pattern implements PatternElement {
         /** K is the name of the Slot or Multislot, V[0] is the Slot or Multislot, V[1] is the array of EntityTokens */
         const slots: Collection<string, [Slot | Multislot, ItemContainerToken<ItemInstance | RoomItemContainer>[]]> = new Collection();
 
-        // re-map prepositions and (multi)slots into a format more easily accessible for matching
+        // Re-map prepositions and (multi)slots into a format more easily accessible for matching.
         data.matches.forEach((tokens, element) => {
             if (element instanceof Preposition)
                 prepositions.set(element.name, [element, tokens.filter(token => token instanceof PrepositionToken)]);
@@ -864,19 +942,19 @@ export class Pattern implements PatternElement {
             }
         });
 
-        // if there are no prepositions or slots, this function is unnecessary, and we can return the unmodified base MatchData
+        // If there are no prepositions or slots, this function is unnecessary, and we can return the unmodified base MatchData.
         if (prepositions.size === 0) return base;
         else if (slots.size === 0) return base;
 
         for (const [name, [prepositionElement, prepositionTokens]] of prepositions) {
             if (!slots.has(name)) {
-                // this should never appear during a normal alter ego game,
+                // This should never appear during a normal alter ego game,
                 // and is indicative of an error in the formulation of the pattern of a command.
-                // this state represents a preposition being found for slot "name", but no corersponding game object.
+                // This state represents a preposition being found for slot "name", but no corresponding game object.
                 /**
                  * @privateRemarks
                  * this should never appear during a normal alter ego game... so, then, what ErrorMessageGenerator would be appropriate?
-                 * it would be exceedingly rare for a player to see this message, after all.
+                 * it should be exceedingly rare for a player to see this message, after all.
                  * - AC
                  */
                 data.errors.push(`Found a preposition for ${name}, but no corresponding game object?`);
@@ -885,34 +963,34 @@ export class Pattern implements PatternElement {
 
             const [slotElement, slotTokens] = slots.get(name);
 
-            // this creates a set of all prepositions used by the tokens in the slot matching this preposition
+            // This creates a set of all prepositions used by the tokens in the slot matching this preposition.
             const slotPrepositions = new Set(slotTokens.map(token => token.preposition));
-            // this ensures we have the universal preposition "in" in the set
+            // This ensures we have the universal preposition "in" in the set.
             slotPrepositions.add("in");
 
-            // find which prepositions that got matched that are also valid for this slot
+            // Find which prepositions that got matched that are also valid for this slot.
             const matches = new Set(
                 prepositionTokens.map(token => token.value).filter(value => slotPrepositions.has(value)),
             );
 
-            // narrow prepositions against the matched preposition set
+            // Narrow prepositions against the matched preposition set.
             const narrowedPreps = prepositionTokens.filter(token => matches.has(token.value));
 
-            // narrow slots against the matched preposition set UNLESS we matched "in"
+            // Narrow slots against the matched preposition set UNLESS we matched "in".
             const narrowedSlots = matches.has("in")
                 ? slotTokens
                 : slotTokens.filter((token) => matches.has(token.preposition));
 
-            // if either slots or prepositions were narrowed to a length of 0, then the slot has no valid preposition
+            // If either slots or prepositions were narrowed to a length of 0, then the slot has no valid preposition.
             if (narrowedPreps.length === 0 || narrowedSlots.length === 0)
                 data.errors.push(data.errorGenerator.generateSpecifyError(`a preposition for ${name}`));
 
-            // write back narrowed prepositions and slots...
+            // Write back narrowed prepositions and slots...
             prepositions.set(name, [prepositionElement, narrowedPreps]);
             slots.set(name, [slotElement, narrowedSlots]);
         }
 
-        // write back narrowed prepositions and slots from our custom mapping
+        // Write back narrowed prepositions and slots from our custom mapping.
         for (const [preposition, tokens] of prepositions.values())
             data.matches.set(preposition, tokens);
         for (const [slot, tokens] of slots.values())
@@ -934,7 +1012,7 @@ export class Pattern implements PatternElement {
         /** K is the name of the Slot or Multislot, V[0] is the Slot or Multislot, V[1] is the array of EntityTokens */
         const slots: Collection<string, [Slot | Multislot, ItemContainerToken<ItemInstance>[]]> = new Collection();
 
-        // re-map pockets and (multi)slots into a format more easily accessible for matching
+        // Re-map pockets and (multi)slots into a format more easily accessible for matching.
         data.matches.forEach((tokens, element) => {
             if (element instanceof Pocket)
                 pockets.set(element.id, [element, tokens.filter(token => token instanceof PocketToken)]);
@@ -945,21 +1023,21 @@ export class Pattern implements PatternElement {
             }
         });
 
-        // if there are no pockets or slots, this function is unnecessary, and we can return the unmodified base MatchData
+        // If there are no pockets or slots, this function is unnecessary, and we can return the unmodified base MatchData.
         if (pockets.size === 0) return base;
         else if (slots.size === 0) return base;
 
         for (const [name, [pocketElement, pocketTokens]] of pockets) {
             if (!slots.has(name)) {
-                // similarly to the identical error case in matchPrepositions(),
+                // Similarly to the identical error case in matchPrepositions(),
                 // this should never appear during a normal alter ego game,
                 // and is indicative of an error in the formulation of the pattern of a command.
-                // this state represents a pocket being found for slot "name", but no corersponding game object.
+                // This state represents a pocket being found for slot "name", but no corresponding game object.
                 /**
                  * @privateRemarks
                  * similarly to the identical error case in matchPrepositions(),
                  * this should never appear during a normal alter ego game... so, then, what ErrorMessageGenerator would be appropriate?
-                 * it would be exceedingly rare for a player to see this message, after all.
+                 * it should be exceedingly rare for a player to see this message, after all.
                  * - AC
                  */
                 data.errors.push(`Found a pocket for ${name}, but no corresponding game object?`);
@@ -968,37 +1046,37 @@ export class Pattern implements PatternElement {
 
             const [slotElement, slotTokens] = slots.get(name);
 
-            // this creates a set of all pockets contained in the token references in the slots matching this pocket slot
+            // This creates a set of all pockets contained in the token references in the slots matching this pocket slot.
             const slotPockets: Set<InventorySlot<ItemInstance>> = new Set();
             for (const token of slotTokens)
                 for (const pocket of token.reference.inventory.values())
                     slotPockets.add(pocket);
 
-            // find which pockets that got matched that are also valid for this slot
+            // Find which pockets that got matched that are also valid for this slot.
             const matches = new Set(
                 pocketTokens.map(token => token.reference).filter(value => slotPockets.has(value)),
             );
 
-            // narrow pockets against the matched pocket set
+            // Narrow pockets against the matched pocket set.
             const narrowedPockets = pocketTokens.filter(token => matches.has(token.reference));
 
-            // narrow slots against the matched pocket set
+            // Narrow slots against the matched pocket set.
             const narrowedSlots = slotTokens.filter(token => {
                 for (const slot of token.reference.inventory.values())
                     if (matches.has(slot)) return true;
                 return false;
             });
 
-            // if either slots or pockets were narrowed to a length of 0, then the slot has no valid pocket
+            // If either slots or pockets were narrowed to a length of 0, then the slot has no valid pocket.
             if (narrowedPockets.length === 0 || narrowedSlots.length === 0)
                 data.errors.push(data.errorGenerator.generateSpecifyError(`a pocket for ${name}`));
 
-            // write back narrowed pockets and slots...
+            // Write back narrowed pockets and slots...
             pockets.set(name, [pocketElement, narrowedPockets]);
             slots.set(name, [slotElement, narrowedSlots]);
         }
 
-        // write back narrowed pockets and slots from our custom mapping
+        // Write back narrowed pockets and slots from our custom mapping.
         for (const [preposition, tokens] of pockets.values())
             data.matches.set(preposition, tokens);
         for (const [slot, tokens] of slots.values())
@@ -1012,24 +1090,31 @@ export class Pattern implements PatternElement {
      * @param streams - The stream of tokens to attempt to match to the pattern.
      */
     match(streams: Token[][], game: Game): MatchResult {
+        // Initialize pattern match data.
         let data = new MatchData(streams, game);
         data.hasConsumed.set(this, false);
+        // Match this pattern against the data.
         data = this.innerMatch(data);
         if (data.errors.length > 0)
+            // Return a new Invalid Invocation if errors were encountered.
             return new InvalidInvocation(data.errors as ArrayNonEmpty<string>);
         else {
+            // Otherwise, begin constructing a new Matched Invocation for return, starting with the arguments collection and the options default map.
             const args: Collection<string, ArrayNonEmpty<InstantiatedGameEntity>> = new Collection();
             const opts: DefaultMap<string, DefaultMap<string, boolean>> = new DefaultMap(
                 () => new DefaultMap(
                     () => false
                 ),
             );
+            // Correlate data references into arguments collection.
             data.references.forEach((val, key) => {
                 args.set(key.name, val.map(token => token.reference) as ArrayNonEmpty<InstantiatedGameEntity>)
             });
+            // Correlate data options into options default map.
             data.options.forEach((val, key) => {
                 opts.get(key.name).set(val[0].value, true);
             });
+            // Return matched invocation.
             return new MatchedInvocation({ args: args, glob: data.glob, opts: opts });
         }
     }

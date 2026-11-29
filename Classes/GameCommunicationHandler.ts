@@ -16,11 +16,9 @@ import type Player from "../Data/Player.ts";
 import type Room from "../Data/Room.ts";
 import { MessageDisplayType } from "../Modules/enums.ts";
 import * as messageHandler from "../Modules/messageHandler.ts";
-import { asyncReplace, capitalizeFirstLetter } from "../Modules/helpers.ts";
-import { Collection, SnowflakeUtil } from "discord.js";
-import crypto from "crypto";
-import sharp from "sharp";
-import type { ApplicationEmoji, Attachment, Embed, EmbedBuilder, Message, Snowflake, TextChannel } from "discord.js";
+import { capitalizeFirstLetter } from "../Modules/helpers.ts";
+import { Collection } from "discord.js";
+import type { Attachment, Embed, EmbedBuilder, Message, Snowflake, TextChannel } from "discord.js";
 
 /**
  * A dialog message that has been mirrored in a spectate channel.

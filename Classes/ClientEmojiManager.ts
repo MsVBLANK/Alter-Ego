@@ -5,7 +5,6 @@
 
 import type ClientContext from './ClientContext.ts';
 import crypto from "crypto";
-import sharp from "sharp";
 import { SnowflakeUtil, type ApplicationEmoji } from "discord.js";
 import { asyncReplace } from "../Modules/helpers.ts";
 
@@ -82,11 +81,7 @@ export default class ClientEmojiManager {
         const url = `https://cdn.discordapp.com/emojis/${data.snowflake}${data.animated ? `.webp?animated=true&name=${data.name}&lossless=true` : `.webp?name=${data.name}&lossless=true`}`;
         const emoji = await fetch(url);
         const emojiData = await emoji.bytes();
-        /*const emojiData = data.animated ?
-            await sharp(await emoji.bytes(), { animated: true }).gif().toBuffer() :
-            await sharp(await emoji.bytes()).png().toBuffer();*/
         const emojiBase64 = emojiData.toBase64();
-        //const emojiBase64 = emojiData.toString("base64");
         try {
             const emojiInstance = await this.#clientContext.client.application.emojis.create({ attachment: `data:image/webp;base64,${emojiBase64}`, name: selfName });
             this.#clientContext.emojis.set(emojiInstance.id, emojiInstance);

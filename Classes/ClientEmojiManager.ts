@@ -79,14 +79,16 @@ export default class ClientEmojiManager {
         if (cached.has(selfName))
             return;
 
-        const url = `https://cdn.discordapp.com/emojis/${data.snowflake}${data.animated ? `.webp?size=64&animated=true&name=${data.name}&lossless=true` : `.webp?size=64&name=${data.name}&lossless=true`}`;
+        const url = `https://cdn.discordapp.com/emojis/${data.snowflake}${data.animated ? `.webp?animated=true&name=${data.name}&lossless=true` : `.webp?name=${data.name}&lossless=true`}`;
         const emoji = await fetch(url);
-        const emojiData = data.animated ?
+        const emojiData = await emoji.bytes();
+        /*const emojiData = data.animated ?
             await sharp(await emoji.bytes(), { animated: true }).gif().toBuffer() :
-            await sharp(await emoji.bytes()).png().toBuffer();
-        const emojiBase64 = emojiData.toString("base64");
+            await sharp(await emoji.bytes()).png().toBuffer();*/
+        const emojiBase64 = emojiData.toBase64();
+        //const emojiBase64 = emojiData.toString("base64");
         try {
-            const emojiInstance = await this.#clientContext.client.application.emojis.create({ attachment: `data:image/${data.animated ? "gif" : "png"};base64,${emojiBase64}`, name: selfName });
+            const emojiInstance = await this.#clientContext.client.application.emojis.create({ attachment: `data:image/webp;base64,${emojiBase64}`, name: selfName });
             this.#clientContext.emojis.set(emojiInstance.id, emojiInstance);
         } catch (err) {
             console.log(`Failed to clone emoji ${data.name} (${data.snowflake}):`, err);

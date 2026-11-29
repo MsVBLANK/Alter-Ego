@@ -89,7 +89,7 @@ export default class ClientEmojiManager {
             const emojiInstance = await this.#clientContext.client.application.emojis.create({ attachment: `data:image/${data.animated ? "gif" : "png"};base64,${emojiBase64}`, name: selfName });
             this.#clientContext.emojis.set(emojiInstance.id, emojiInstance);
         } catch (err) {
-            console.log(`Failed to clone emoji ${data.name} (${data.snowflake})`, err);
+            console.log(`Failed to clone emoji ${data.name} (${data.snowflake}):`, err);
         }
     }
 

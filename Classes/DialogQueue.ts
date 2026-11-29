@@ -48,71 +48,75 @@ export default class DialogQueue extends StackQueue<UserMessage> {
             this.processing = true;
 
         while (this.size() > 0) {
-            const message = this.dequeue();
-            if (!message.inGuild()) continue;
-            const isInWhisperChannel = message.channel.parentId === this.game.guildContext.whisperCategoryId;
-            const isInAnnouncementChannel = message.channel.id === this.game.guildContext.announcementChannel.id;
-            const isInRoomChannel = this.game.guildContext.roomCategories.includes(message.channel.parentId);
-            if (!isInWhisperChannel && !isInAnnouncementChannel && !isInRoomChannel) continue;
+            try {
+                const message = this.dequeue();
+                if (!message.inGuild()) continue;
+                const isInWhisperChannel = message.channel.parentId === this.game.guildContext.whisperCategoryId;
+                const isInAnnouncementChannel = message.channel.id === this.game.guildContext.announcementChannel.id;
+                const isInRoomChannel = this.game.guildContext.roomCategories.includes(message.channel.parentId);
+                if (!isInWhisperChannel && !isInAnnouncementChannel && !isInRoomChannel) continue;
 
-            // Don't cache emojis from webhook messages.
-            if (message.webhookId === null)
-                await this.game.clientContext.emojiManager.cacheEmojis(message);
-            this.game.communicationHandler.cacheDialog(message);
+                // Don't cache emojis from webhook messages.
+                if (message.webhookId === null)
+                    await this.game.clientContext.emojiManager.cacheEmojis(message);
+                this.game.communicationHandler.cacheDialog(message);
 
-            const isModerator = message.member && message.member.roles.cache.has(this.game.guildContext.moderatorRole.id);
-            const room = this.game.entityFinder.getRoom(message.channel.name);
-            const whisper = this.game.entityFinder.getWhisperByChannelId(message.channel.id);
-            const player = this.game.entityFinder.getLivingPlayerById(message.author.id);
+                const isModerator = message.member && message.member.roles.cache.has(this.game.guildContext.moderatorRole.id);
+                const room = this.game.entityFinder.getRoom(message.channel.name);
+                const whisper = this.game.entityFinder.getWhisperByChannelId(message.channel.id);
+                const player = this.game.entityFinder.getLivingPlayerById(message.author.id);
 
-            // Forwarded messages should be deleted.
-            if (message.flags.has(MessageFlags.HasSnapshot)) {
-                const errorMessage = `You cannot forward messages to game channels.`;
-                this.game.communicationHandler.reply(message, errorMessage, true);
-                continue;
-            }
-
-            if (player) {
-                player.setOnline();
-                const playerNoSpeechStatusEffects = player.getBehaviorAttributeStatusEffects("no speech");
-                if (playerNoSpeechStatusEffects.length > 0) {
-                    this.game.communicationHandler.sendMessageToPlayer(player, this.game.notificationGenerator.generatePlayerNoSpeechNotification(playerNoSpeechStatusEffects[0].id), false, MessageDisplayType.ALERT);
-                    this.game.communicationHandler.deleteMessage(message);
+                // Forwarded messages should be deleted.
+                if (message.flags.has(MessageFlags.HasSnapshot)) {
+                    const errorMessage = `You cannot forward messages to game channels.`;
+                    this.game.communicationHandler.reply(message, errorMessage, true);
                     continue;
                 }
-                const location = isInAnnouncementChannel || isInWhisperChannel ? player.location : room;
-                const content = await this.game.clientContext.emojiManager.replaceEmoji(message.content);
-                const cleanContent = await this.game.clientContext.emojiManager.replaceEmoji(message.cleanContent);
-                const dialog = new Dialog(this.game, message, player, location, content, isInAnnouncementChannel, whisper, cleanContent);
-                if (dialog.isAnnouncement) {
-                    const announceAction = new AnnounceAction(this.game, message, dialog.speaker, dialog.location, false, dialog.whisper);
-                    announceAction.performAnnounce(dialog);
-                }
-                else {
-                    const sayAction = new SayAction(this.game, message, dialog.speaker, dialog.location, false, dialog.whisper);
-                    sayAction.performSay(dialog);
-                }
-            }
-            else if (isModerator && (room || whisper)) {
-                const moderator = this.game.entityLoader.getOrCreateModerator(message.member);
-                const content = await this.game.clientContext.emojiManager.replaceEmoji(message.content);
-                if (moderator.sentMessageInLatchChannel(message) && !message.content.startsWith("(")) {
-                    const npc = moderator.getLatch();
-                    const cleanContent = await this.game.clientContext.emojiManager.replaceEmoji(message.cleanContent);
-                    const dialog = new Dialog(this.game, message, npc, npc.location, content, false, whisper, cleanContent);
-                    const channel = whisper ? whisper.channel : npc.location.channel;
-                    this.game.communicationHandler.sendDialogAsWebhook(channel, dialog, dialog.getDisplayNameForWebhook(!!whisper), dialog.getDisplayIconForWebhook(!!whisper)).then(dialogMessage => {
-                        dialog.setMessage(dialogMessage);
-                        const sayAction = new SayAction(this.game, dialogMessage, npc, npc.location, true, whisper);
-                        sayAction.performSay(dialog);
+
+                if (player) {
+                    player.setOnline();
+                    const playerNoSpeechStatusEffects = player.getBehaviorAttributeStatusEffects("no speech");
+                    if (playerNoSpeechStatusEffects.length > 0) {
+                        this.game.communicationHandler.sendMessageToPlayer(player, this.game.notificationGenerator.generatePlayerNoSpeechNotification(playerNoSpeechStatusEffects[0].id), false, MessageDisplayType.ALERT);
                         this.game.communicationHandler.deleteMessage(message);
-                    });
+                        continue;
+                    }
+                    const location = isInAnnouncementChannel || isInWhisperChannel ? player.location : room;
+                    const content = await this.game.clientContext.emojiManager.replaceEmoji(message.content);
+                    const cleanContent = await this.game.clientContext.emojiManager.replaceEmoji(message.cleanContent);
+                    const dialog = new Dialog(this.game, message, player, location, content, isInAnnouncementChannel, whisper, cleanContent);
+                    if (dialog.isAnnouncement) {
+                        const announceAction = new AnnounceAction(this.game, message, dialog.speaker, dialog.location, false, dialog.whisper);
+                        announceAction.performAnnounce(dialog);
+                    }
+                    else {
+                        const sayAction = new SayAction(this.game, message, dialog.speaker, dialog.location, false, dialog.whisper);
+                        sayAction.performSay(dialog);
+                    }
                 }
-                else {
-                    const location = whisper ? whisper.location : room;
-                    const narrateAction = new NarrateAction(this.game, message, undefined, location, false, whisper);
-                    this.game.narrationHandler.sendNarrateAction(MessageDisplayType.PLAIN_TEXT, narrateAction, content, moderator);
+                else if (isModerator && (room || whisper)) {
+                    const moderator = this.game.entityLoader.getOrCreateModerator(message.member);
+                    const content = await this.game.clientContext.emojiManager.replaceEmoji(message.content);
+                    if (moderator.sentMessageInLatchChannel(message) && !message.content.startsWith("(")) {
+                        const npc = moderator.getLatch();
+                        const cleanContent = await this.game.clientContext.emojiManager.replaceEmoji(message.cleanContent);
+                        const dialog = new Dialog(this.game, message, npc, npc.location, content, false, whisper, cleanContent);
+                        const channel = whisper ? whisper.channel : npc.location.channel;
+                        this.game.communicationHandler.sendDialogAsWebhook(channel, dialog, dialog.getDisplayNameForWebhook(!!whisper), dialog.getDisplayIconForWebhook(!!whisper)).then(dialogMessage => {
+                            dialog.setMessage(dialogMessage);
+                            const sayAction = new SayAction(this.game, dialogMessage, npc, npc.location, true, whisper);
+                            sayAction.performSay(dialog);
+                            this.game.communicationHandler.deleteMessage(message);
+                        });
+                    }
+                    else {
+                        const location = whisper ? whisper.location : room;
+                        const narrateAction = new NarrateAction(this.game, message, undefined, location, false, whisper);
+                        this.game.narrationHandler.sendNarrateAction(MessageDisplayType.PLAIN_TEXT, narrateAction, content, moderator);
+                    }
                 }
+            } catch (err) {
+                console.log(`DialogQueue encountered an error during processing:`, err)
             }
         }
 

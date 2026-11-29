@@ -30,8 +30,8 @@ export default class ClientEmojiManager {
     }
 
     /**
-     * Gets the command handler, or creates it if it doesn't exist.
-     * @param client - The client associated with the command handler.
+     * Gets the emoji manager, or creates it if it doesn't exist.
+     * @param client - The client context associated with the emoji manager.
      */
     public static Instance(client: ClientContext) {
         if (ClientEmojiManager.#instance) return ClientEmojiManager.#instance;
@@ -39,7 +39,7 @@ export default class ClientEmojiManager {
     }
 
     /**
-     * The single instance of the command handler that can exist.
+     * The single instance of the emoji manager that can exist.
      */
     public static get instance() {
         return ClientEmojiManager.#instance;
@@ -61,7 +61,7 @@ export default class ClientEmojiManager {
      * Generate an emoji name given the name and hash of the original emoji.
      * Mostly for keeping code DRY.
      * @param name - The name of the emoji.
-     * @param hash - The hash of the original emoji, computed by `GameCommunicationHandler.hashEmoji`.
+     * @param hash - The hash of the original emoji, computed by `ClientEmojiManager.hashEmoji`.
      * @returns The name of the new emoji.
      */
     private generateEmojiName(name: string, hash: string): string {
@@ -147,7 +147,7 @@ export default class ClientEmojiManager {
     }
 
     /**
-     * Fetches the application emoji version of the given emoji
+     * Fetches the application emoji version of the given emoji.
      * @param emoji - The message that initiated the cache.
      */
     fetchCachedEmoji(emoji: {animated: boolean, name: string, snowflake: string}): ApplicationEmoji | undefined {
@@ -181,7 +181,7 @@ export default class ClientEmojiManager {
     }
 
     /**
-     * Replaces custom emojis in the input with application cached emojis
+     * Replaces custom emojis in the input with application cached emojis.
      * @param text - The body of text to replace emojis in.
      */
     async replaceEmoji(text: string): Promise<string> {

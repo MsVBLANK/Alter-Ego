@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2019 Alter Ego Contributors
 // SPDX-FileCopyrightText: 2026 LavCorps <lavcorps@protonmail.com>
+// SPDX-FileCopyrightText: 2026 Ms. VBLANK <alteregomolly@pm.me>
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
@@ -54,22 +55,23 @@ export default class DialogQueue extends StackQueue<UserMessage> {
             const isInRoomChannel = this.game.guildContext.roomCategories.includes(message.channel.parentId);
             if (!isInWhisperChannel && !isInAnnouncementChannel && !isInRoomChannel) continue;
 
-            if (message.webhookId != null) // don't cache emojis from webhooks
+            // Don't cache emojis from webhook messages.
+            if (message.webhookId === null)
                 await this.game.communicationHandler.cacheEmojis(message);
             this.game.communicationHandler.cacheDialog(message);
-        
+
             const isModerator = message.member && message.member.roles.cache.has(this.game.guildContext.moderatorRole.id);
             const room = this.game.entityFinder.getRoom(message.channel.name);
             const whisper = this.game.entityFinder.getWhisperByChannelId(message.channel.id);
             const player = this.game.entityFinder.getLivingPlayerById(message.author.id);
-        
+
             // Forwarded messages should be deleted.
             if (message.flags.has(MessageFlags.HasSnapshot)) {
                 const errorMessage = `You cannot forward messages to game channels.`;
                 this.game.communicationHandler.reply(message, errorMessage, true);
                 continue;
             }
-        
+
             if (player) {
                 player.setOnline();
                 const playerNoSpeechStatusEffects = player.getBehaviorAttributeStatusEffects("no speech");

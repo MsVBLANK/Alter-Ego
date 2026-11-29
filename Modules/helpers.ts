@@ -301,11 +301,6 @@ export async function asyncReplace(text: string, regex: RegExp, asyncReplacer: (
 
     let result = text;
     let offsetAdjustment = 0;
-    /**
-     * @privateRemarks
-     * This is horrible...
-     * - RH
-     */
     matches.forEach((matchArray, i) => {
         const originalMatch = matchArray[0];
         const start = matchArray.index + offsetAdjustment;

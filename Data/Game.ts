@@ -38,7 +38,6 @@ import type Room from "./Room.ts";
 import type RoomItem from "./RoomItem.ts";
 import type Status from "./Status.ts";
 import type Whisper from "./Whisper.ts";
-import type StackQueue from "../Classes/StackQueue.ts";
 import { errorHasCode } from "../Modules/errorHandler.ts";
 
 /**
@@ -207,15 +206,15 @@ export default class Game {
      */
     moderators: Collection<string, Moderator>;
     /**
-     * A queue of messages to be sent by the messageHandler.
+     * A queue of messages to be sent via the messageHandler.
      */
     messageQueue: PriorityQueue<["mod", "tell", "mechanic", "log", "spectator"]>;
     /**
-     * A queue of message edits to be handled by the messageHandler.
+     * A queue of message edits to be processed.
      */
     editQueue: PriorityQueue<["standard"]>;
     /**
-     * A queue of incoming messages to be handled by the messageHandler.
+     * A queue of incoming messages to be processed.
      */
     dialogQueue: DialogQueue;
     /**

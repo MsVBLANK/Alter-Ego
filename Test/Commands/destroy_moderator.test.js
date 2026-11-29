@@ -5,6 +5,7 @@
 import ModeratorCommand from '../../Classes/ModeratorCommand.ts';
 import { usage, execute, config } from '../../Commands/destroy_moderator.js'
 import DestroyInventoryItemAction from '../../Data/Actions/DestroyInventoryItemAction.ts';
+import DestroyRoomItemAction from '../../Data/Actions/DestroyRoomItemAction.ts';
 import { clearQueue, sendQueuedMessages } from '../../Modules/messageHandler.ts';
 import { createMockMessage } from '../__mocks__/libs/discord.js';
 import { createMockModerator } from '../__mocks__/utility.ts';
@@ -162,6 +163,36 @@ describe('destroy_moderator command', () => {
                     await sendQueuedMessages(testGame);
                     expect(spy).not.toHaveBeenCalled();
                     //expect(author.send).toBeInvokedWith("The \"all\" argument cannot be used when the container is an equipment slot.") // TODO: not called?
+                });
+                test('given quantity with all', async () => {
+                    const spy = vi.spyOn(DestroyInventoryItemAction.prototype, "performDestroyInventoryItem");
+                    const message = createMockMessage();
+                    const author = message.author;
+                    // @ts-ignore
+                    await destroy_moderator.execute(testGame, message, "destroy", ["3", "all", "in", "vivian's", "vivians", "satchel"], moderator);
+                    await sendQueuedMessages(testGame);
+                    expect(spy).not.toHaveBeenCalled();
+                    expect(author.send).toBeInvokedWith("A quantity cannot be specified when destroying all items.");
+                });
+                test('given invalid quantity', async () => {
+                    const spy = vi.spyOn(DestroyInventoryItemAction.prototype, "performDestroyInventoryItem");
+                    const message = createMockMessage();
+                    const author = message.author;
+                    // @ts-ignore
+                    await destroy_moderator.execute(testGame, message, "destroy", ["0", "vivian's", "hamburger", "bun"], moderator);
+                    await sendQueuedMessages(testGame);
+                    expect(spy).not.toHaveBeenCalled();
+                    expect(author.send).toBeInvokedWith("The quantity must be greater than or equal to 1.");
+                });
+                test('given equipped item with invalid quantity', async () => {
+                    const spy = vi.spyOn(DestroyInventoryItemAction.prototype, "performDestroyInventoryItem");
+                    const message = createMockMessage();
+                    const author = message.author;
+                    // @ts-ignore
+                    await destroy_moderator.execute(testGame, message, "destroy", ["2", "kyra's", "right", "hand"], moderator);
+                    await sendQueuedMessages(testGame);
+                    expect(spy).not.toHaveBeenCalled();
+                    expect(author.send).toBeInvokedWith("A quantity other than 1 cannot be specified when destroying an equipped item.");
                 });
                 /*test('given player all when ???', async () => {
                     const spy = vi.spyOn(DestroyAction.prototype, "performDestroyInventoryItem");
@@ -321,6 +352,45 @@ describe('destroy_moderator command', () => {
                     expect(context).not.toBeUndefined();
                     expect(context.player.name).toBe(player.name);
                 });
+                test('given deep-nested player item with quantity', async () => {
+                    const player = testGame.entityFinder.getPlayer("Vivian");
+                    const item = testGame.entityFinder.getInventoryItem("hamburger bun", "Vivian");
+                    /** @type {DestroyInventoryItemAction} */
+                    let context;
+                    const original = DestroyInventoryItemAction.prototype.performDestroyInventoryItem;
+                    const spy = vi.spyOn(DestroyInventoryItemAction.prototype, "performDestroyInventoryItem");
+                    spy.mockImplementation(function (...args) {
+                        // @ts-expect-error
+                        context = this;
+                        // @ts-expect-error
+                        return original.apply(this, args);
+                    });
+                    // @ts-ignore
+                    await destroy_moderator.execute(testGame, createMockMessage(), "destroy", ["3", "vivian's", "hamburger", "bun"], moderator);
+                    expect(spy).toBeInvokedWith(item, 3, true);
+                    expect(context).not.toBeUndefined();
+                    expect(context.player.name).toBe(player.name);
+                });
+                test('given deep-nested player item with quantity exceeding available', async () => {
+                    const player = testGame.entityFinder.getPlayer("Vivian");
+                    const item = testGame.entityFinder.getInventoryItem("hamburger bun", "Vivian");
+                    const quantity = item.quantity;
+                    /** @type {DestroyInventoryItemAction} */
+                    let context;
+                    const original = DestroyInventoryItemAction.prototype.performDestroyInventoryItem;
+                    const spy = vi.spyOn(DestroyInventoryItemAction.prototype, "performDestroyInventoryItem");
+                    spy.mockImplementation(function (...args) {
+                        // @ts-expect-error
+                        context = this;
+                        // @ts-expect-error
+                        return original.apply(this, args);
+                    });
+                    // @ts-ignore
+                    await destroy_moderator.execute(testGame, createMockMessage(), "destroy", ["13", "vivian's", "hamburger", "bun"], moderator);
+                    expect(spy).toBeInvokedWith(item, quantity, true);
+                    expect(context).not.toBeUndefined();
+                    expect(context.player.name).toBe(player.name);
+                });
                 test('given deep-nested player item on container', async () => {
                     const player = testGame.entityFinder.getPlayer("Vivian");
                     const item = testGame.entityFinder.getInventoryItem("hamburger bun", "Vivian");
@@ -365,14 +435,48 @@ describe('destroy_moderator command', () => {
         });
     });
 
-    /*describe('on room items', () => {
+    describe('on room items', () => {
         describe('valid invocations', () => {
             afterEach(async () => {
-                await game.entityLoader.loadRoomItems(false);
+                await testGame.entityLoader.loadRoomItems(false);
+            });
+
+            test('given room item with quantity', async () => {
+                const item = testGame.entityFinder.getRoomItem("spoon", "kitchen");
+                /** @type {DestroyRoomItemAction} */
+                let context;
+                const original = DestroyRoomItemAction.prototype.performDestroyRoomItem;
+                const spy = vi.spyOn(DestroyRoomItemAction.prototype, "performDestroyRoomItem");
+                spy.mockImplementation(function (...args) {
+                    // @ts-expect-error
+                    context = this;
+                    // @ts-expect-error
+                    return original.apply(this, args);
+                });
+                // @ts-ignore
+                await destroy_moderator.execute(testGame, createMockMessage(), "destroy", ["3", "SPOON", "at", "kitchen"], moderator);
+                expect(spy).toBeInvokedWith(item, 3, true);
+                expect(context).not.toBeUndefined();
+            });
+
+            test('given room item with quantity exceeding available', async () => {
+                const item = testGame.entityFinder.getRoomItem("spoon", "kitchen");
+                const quantity = item.quantity;
+                /** @type {DestroyRoomItemAction} */
+                let context;
+                const original = DestroyRoomItemAction.prototype.performDestroyRoomItem;
+                const spy = vi.spyOn(DestroyRoomItemAction.prototype, "performDestroyRoomItem");
+                spy.mockImplementation(function (...args) {
+                    // @ts-expect-error
+                    context = this;
+                    // @ts-expect-error
+                    return original.apply(this, args);
+                });
+                // @ts-ignore
+                await destroy_moderator.execute(testGame, createMockMessage(), "destroy", ["6", "SPOON", "at", "kitchen"], moderator);
+                expect(spy).toBeInvokedWith(item, quantity, true);
+                expect(context).not.toBeUndefined();
             });
         });
-        describe('invalid invocations', () => {
-
-        })
-    });*/ // TODO
+    });
 });

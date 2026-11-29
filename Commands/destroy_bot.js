@@ -16,7 +16,8 @@ export const config = {
     name: "destroy_bot",
     description: "Destroys an item.",
     details: `Destroys an item in the specified location or in the player's inventory. `
-        + `The prefab ID or container identifier of the item must be given.\n\n`
+        + `The prefab ID or container identifier of the item must be given. A quantity can also be set by supplying a number before `
+        + `the item's identifier. If no quantity is given, the item's entire quantity will be destroyed.\n\n`
         + `To destroy a room item, the display name or ID of the room it's in must be given at the end of the command, following "at". `
         + `To destroy an inventory item, the name of the player must be given followed by \`'s\` before the item's identifier.\n\n`
         + `If, when destroying an inventory item, "player" is supplied instead of a player's name, then the given item will be `
@@ -26,7 +27,8 @@ export const config = {
         + `It is possible to specify the container from which to destroy the item. To do so, add the container's preposition or "in" `
         + `after the item's identifier, followed by the container's name. If the container is another item, its identifier or prefab `
         + `ID must be used. The ID of the inventory slot to destroy the item from can also be specified, followed by "of". `
-        + `If you enter "all" in place of an item's identifier and specify a container, all items in that container will be destroyed.\n\n`
+        + `If you enter "all" in place of an item's identifier and specify a container, all items in that container will be destroyed.`
+        + `However, when destroying all items in a container, a quantity cannot be specified for any given item.\n\n`
         + `It is also possible to destroy an inventory item by specifying only the ID of the equipment slot it's equipped to `
         + `instead of the item's identifier. This will destroy whatever is equipped to that equipment slot.\n\n`
         + `Note that if you destroy an inventory item, the player will be notified if it is an item they have equipped, and its `
@@ -43,7 +45,7 @@ export const config = {
 export function usage(settings) {
     return `destroy VOLLEYBALL at beach\n`
         + `ds CAN OF GASOLINE on SHELVES at Warehouse\n`
-        + `destroy NOTE in LOCKER 1 at Men's Locker Room\n`
+        + `destroy 3 NOTE in LOCKER 1 at Men's Locker Room\n`
         + `ds WRENCH in TOOL BOX 1 at beach-house\n`
         + `destroy WHITE GLOVES in BREAST POCKET of TUXEDO at dressing room\n`
         + `ds all in TRASH CAN at lounge\n`
@@ -51,7 +53,7 @@ export function usage(settings) {
         + `ds all FACE\n`
         + `destroy room NUMBERED BRACELET`
         + `ds Vivian's VIVIANS LAPTOP in VIVIANS SATCHEL\n`
-        + `destroy SHOTPUT BALL in Cassie's MAIN POCKET of LARGE BACKPACK 1\n`
+        + `destroy 2 SHOTPUT BALL in Cassie's MAIN POCKET of LARGE BACKPACK 1\n`
         + `ds all in Hitoshi's HITOSHIS TROUSERS\n`
         + `destroy all in Evad's FRONT POCKET of DENIM OVERALLS 6`;
 }
@@ -72,10 +74,27 @@ export async function execute(game, command, args, player, callee) {
 
     let newArgs = args.map((arg) => Game.generateValidEntityName(arg));
 
+    let quantity = 1;
+    let quantitySpecified = false;
+    if (newArgs[0].match(/^\d+$/)) {
+        quantitySpecified = true;
+        quantity = parseInt(newArgs[0]);
+        newArgs.splice(0, 1);
+        args.splice(0, 1);
+    }
+
     const atIndex = newArgs.lastIndexOf("AT");
     const room = (atIndex > -1) ? game.entityFinder.getRoom(newArgs.slice(atIndex+1).join(" ")) : undefined;
 
     let destroyAll = (newArgs[0] === "ALL");
+    if (quantitySpecified && destroyAll)
+        return game.communicationHandler.sendToCommandChannel(`Error: Couldn't execute command "${cmdString}". A quantity cannot be specified when destroying all items.`);
+    if (!quantitySpecified && destroyAll && newArgs[1]?.match(/^\d+$/))
+        return game.communicationHandler.sendToCommandChannel(`Error: Couldn't execute command "${cmdString}". A quantity cannot be specified when destroying all items.`);
+    if (quantitySpecified && quantity < 1)
+        return game.communicationHandler.sendToCommandChannel(`Error: Couldn't execute command "${cmdString}". The quantity must be greater than or equal to 1.`);
+    if (quantitySpecified && args.length < 2)
+        return game.communicationHandler.sendToCommandChannel(`Error: Couldn't execute command "${cmdString}". Insufficient arguments.`);
     // Room was found. Look for the container in it.
     if (room) {
         /** @type {RoomItem} */
@@ -87,13 +106,16 @@ export async function execute(game, command, args, player, callee) {
 
         newArgs = newArgs.splice(0, atIndex);
 
+        if (destroyAll)
+            newArgs.splice(0, 1);
+
         // Check if a container item was specified.
         const roomItems = game.entityFinder.getRoomItems(null, room.id);
-        for (let i = args.length - 1; i >= 0; i--) {
+        for (let i = newArgs.length - 1; i >= 0; i--) {
             let find = roomItems.find((item) => itemIdentifierMatches(item, newArgs.slice(i).join(" ")));
             if (find) {
-                // If we have a complete slice of newArgs, we've found the item to delete.
-                if (i === args.length - 1) {
+                // If the matched slice covers all of the remaining args, we've found the item to delete.
+                if (i === 0) {
                     item = find;
                     newArgs = newArgs.slice(0, i);
                     break;
@@ -123,6 +145,14 @@ export async function execute(game, command, args, player, callee) {
         }
         if (container && !containerItemSlot && container instanceof RoomItem) {
             containerItemSlot = container.inventory.first();
+        }
+
+        // Strip the preposition used to specify the container so that only the item's identifier remains.
+        if (container instanceof RoomItem) {
+            if (newArgs.slice(-1)[0] === "IN")
+                newArgs = newArgs.slice(0, -1);
+            else if (container.prefab.preposition !== "" && newArgs.slice(-1)[0] === container.prefab.preposition.toUpperCase())
+                newArgs = newArgs.slice(0, -1);
         }
 
         // Check if a fixture was specified.
@@ -168,7 +198,6 @@ export async function execute(game, command, args, player, callee) {
         }
 
         if (destroyAll) {
-            newArgs.splice(0, 1);
             if (newArgs.length !== 0)
                 return game.communicationHandler.sendToCommandChannel(`Error: Couldn't execute command "${cmdString}". Couldn't find "${newArgs.join(" ")}" at ${room.id}`);
             for (const containerItem of containerItems) {
@@ -186,9 +215,12 @@ export async function execute(game, command, args, player, callee) {
                 }
             }
             if (!item) return;
+            let destroyQuantity = quantitySpecified ? quantity : item.quantity;
+            if (quantitySpecified && !isNaN(item.quantity))
+                destroyQuantity = Math.min(destroyQuantity, item.quantity);
 
             const destroyAction = new DestroyRoomItemAction(game, undefined, undefined, room, true);
-            destroyAction.performDestroyRoomItem(item, item.quantity, true);
+            destroyAction.performDestroyRoomItem(item, destroyQuantity, true);
         }
     } else {
         /** @type {InventoryItem} */
@@ -323,16 +355,23 @@ export async function execute(game, command, args, player, callee) {
                     }
                 }
                 if (item && equipmentSlotName !== "") {
+                    if (quantitySpecified && quantity !== 1)
+                        return game.communicationHandler.sendToCommandChannel(`Error: Couldn't execute command "${cmdString}". A quantity other than 1 cannot be specified when destroying an equipped item.`);
                     const destroyAction = new DestroyInventoryItemAction(game, undefined, player, player.location, true);
-                    destroyAction.performDestroyInventoryItem(item, item.quantity, true, true);
+                    destroyAction.performDestroyInventoryItem(item, quantitySpecified ? quantity : item.quantity, true, true);
                     gotoNext = true;
                 }
             }
             if (gotoNext) continue;
 
             if (item) {
+                if (quantitySpecified && quantity !== 1 && item.container === null)
+                    return game.communicationHandler.sendToCommandChannel(`Error: Couldn't execute command "${cmdString}". A quantity other than 1 cannot be specified when destroying an equipped item.`);
+                let destroyQuantity = quantitySpecified ? quantity : item.quantity;
+                if (quantitySpecified && !isNaN(item.quantity))
+                    destroyQuantity = Math.min(destroyQuantity, item.quantity);
                 const destroyAction = new DestroyInventoryItemAction(game, undefined, player, player.location, true);
-                destroyAction.performDestroyInventoryItem(item, item.quantity, true);
+                destroyAction.performDestroyInventoryItem(item, destroyQuantity, true);
             }
             else return game.communicationHandler.sendToCommandChannel(`Error: Couldn't execute command "${cmdString}". Couldn't find "${newArgs.join(" ")}" in ${player.name}'s inventory.`);
         }

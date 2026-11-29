@@ -161,6 +161,7 @@ export default class ClientContext {
                 GatewayIntentBits.GuildPresences,
                 GatewayIntentBits.GuildMessages,
                 GatewayIntentBits.GuildMessageReactions,
+                GatewayIntentBits.GuildExpressions,
                 GatewayIntentBits.MessageContent,
                 GatewayIntentBits.DirectMessages,
                 GatewayIntentBits.DirectMessageReactions

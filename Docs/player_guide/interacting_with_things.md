@@ -213,33 +213,33 @@ It's all well and good that we can put stuff in our inventory, but how can we ge
 rude to just take the magazine and the guide from the common room right? So let's try to put them back where they
 were on the coffee table.
 
-First, we have to ***unstash*** them from our inventory and return it to our hands before we can ***drop*** them.
+First, we have to ***retrieve*** them from our inventory and return it to our hands before we can ***drop*** them.
 
-### The *Unstash* Command
+### The *Retrieve* Command
 
 > [!NOTE]
-> While you **can** specify the container to unstash an item from (i.e. `.unstash television guide from right pocket of
+> While you **can** specify the container to retrieve an item from (i.e. `.retrieve television guide from right pocket of
 light blue jeans`), this is only necessary when you have multiple of the same item in your inventory.
 
-The [*unstash* command](../reference/commands/player_commands.md#unstash) lets you remove an item from one of your
-inventory slots and place it in your hand. To use it, send `.unstash` followed by the item you want to *unstash*.
+The [*retrieve* command](../reference/commands/player_commands.md#retrieve) lets you remove an item from one of your
+inventory slots and place it in your hand. To use it, send `.retrieve` followed by the item you want to *retrieve*.
 
-Let's try *unstashing* the TV guide.
+Let's try *retrieving* the TV guide.
 
 ```txt
-.unstash television guide
+.retrieve television guide
 ```
 
-![](../images/unstash_tv_guide.png)
+![](../images/retrieve_tv_guide.png)
 
 If we look at our inventory, we can see that the TV guide has been returned to one of our hands.
 
-![](../images/unstash_inventory.png)
+![](../images/retrieve_inventory.png)
 
-#### Unstashing with Interactables
+#### Retrieving with Interactables
 
-As with the *stash* command, we can unstash items by clicking on the corresponding button in our inventory.
-We will also *unstash* our `TABLOID MAGAZINE`, but we will leave that out of the guide for brevity.
+As with the *stash* command, we can retrieve items by clicking on the corresponding button in our inventory.
+We will also *retrieve* our `TABLOID MAGAZINE`, but we will leave that out of the guide for brevity.
 
 ### The *Drop* Command
 

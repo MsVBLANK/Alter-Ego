@@ -62,7 +62,7 @@ export default class DropAction extends Action {
     #getInteractables(container: RoomItemContainer, handEquipmentSlot: EquipmentSlot): Interactable[] {
         let interactables: Interactable[] = [];
         const interactableManager = this.getGame().clientContext.interactableManager;
-        interactables = interactables.concat(interactableManager.getUnstashInteractables(this.player, this.user, handEquipmentSlot));
+        interactables = interactables.concat(interactableManager.getRetrieveInteractables(this.player, this.user, handEquipmentSlot));
         interactables = interactables.concat(interactableManager.getUnequipInteractables(this.player, this.user, handEquipmentSlot));
         const inspectables: Inspectable[] = [];
         if (container instanceof Puzzle && container.parentFixture) inspectables.push(container.parentFixture);

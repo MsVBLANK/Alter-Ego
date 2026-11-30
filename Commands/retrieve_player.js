@@ -1,4 +1,4 @@
-import UnstashAction from '../Data/Actions/UnstashAction.ts';
+import RetrieveAction from '../Data/Actions/RetrieveAction.ts';
 import InventoryItem from '../Data/InventoryItem.ts';
 
 /** @import GameSettings from '../Classes/GameSettings.ts' */
@@ -7,17 +7,17 @@ import InventoryItem from '../Data/InventoryItem.ts';
 
 /** @type {CommandConfig} */
 export const config = {
-    name: "unstash_player",
+    name: "retrieve_player",
     description: "Moves an inventory item into your hand.",
-    details: `Moves an inventory item from another item in your inventory into your hand. You must have a free hand to unstash an item. `
-        + `If you unstash a very large item (a sword, for example), this will be narrated in the room, so other players will see you unstash it.\n\n`
-        + `If you have multiple inventory items with the same name as the one you want to unstash, you can specify which item to retrieve it from. `
+    details: `Moves an inventory item from another item in your inventory into your hand. You must have a free hand to retrieve an item. `
+        + `If you retrieve a very large item (a sword, for example), this will be narrated in the room, so other players will see you retrieve it.\n\n`
+        + `If you have multiple inventory items with the same name as the one you want to retrieve, you can specify which item to retrieve it from. `
         + `To do this, you must enter "from" before the container's name. If the container has multiple inventory slots (for example, a backpack `
-        + `with several pockets), you can specify which of the container's slots you want to unstash the item from, by entering the name of the `
+        + `with several pockets), you can specify which of the container's slots you want to retrieve the item from, by entering the name of the `
         + `inventory slot followed by "of" before the container item's name.\n\n`
         + `To store an item in one of your inventory items, use the \`stash\` command.`,
     usableBy: "Player",
-    aliases: ["unstash", "retrieve", "r"],
+    aliases: ["retrieve", "unstash", "draw", "withdraw", "extract", "r"],
     requiresGame: true
 };
 
@@ -26,8 +26,8 @@ export const config = {
  * @returns {string}
  */
 export function usage(settings) {
-    return `${settings.commandPrefix}unstash LAPTOP\n`
-        + `${settings.commandPrefix}retrieve SWORD from SHEATH\n`
+    return `${settings.commandPrefix}retrieve LAPTOP\n`
+        + `${settings.commandPrefix}draw SWORD from SHEATH\n`
         + `${settings.commandPrefix}unstash OLD KEY from RIGHT POCKET of BLACK DRESS PANTS\n`
         + `${settings.commandPrefix}r WATER BOTTLE from SIDE POUCH of GREEN BACKPACK`;
 }
@@ -43,7 +43,7 @@ export async function execute(game, message, command, args, player) {
     if (args.length === 0)
         return game.communicationHandler.reply(message, `You need to specify an item. Usage:\n${usage(game.settings)}`);
 
-    const status = player.getBehaviorAttributeStatusEffects("disable unstash");
+    const status = player.getBehaviorAttributeStatusEffects("disable retrieve").concat(player.getBehaviorAttributeStatusEffects("disable unstash"));
     if (status.length > 0) return game.communicationHandler.reply(message, `You cannot do that because you are **${status[0].id}**.`);
 
     // First, check if the player has a free hand.
@@ -107,8 +107,8 @@ export async function execute(game, message, command, args, player) {
         }
         else return game.communicationHandler.reply(message, `Couldn't find item "${parsedInput}" in your inventory.`);
     }
-    if (item !== null && !container) return game.communicationHandler.reply(message, `${item.name} is not contained in another item and cannot be unstashed.`);
+    if (item !== null && !container) return game.communicationHandler.reply(message, `${item.name} is not contained in another item and cannot be retrieved.`);
 
-    const action = new UnstashAction(game, message, player, player.location, false);
-    action.performUnstash(item, hand, container, slot);
+    const action = new RetrieveAction(game, message, player, player.location, false);
+    action.performRetrieve(item, hand, container, slot);
 }

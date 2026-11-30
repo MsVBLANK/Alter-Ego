@@ -163,7 +163,7 @@ containing phrase of the Prefab itself.
 
 This is a simple Boolean value indicating whether interactions with Room Items and Inventory Items using this Prefab
 will be narrated or not. Specifically, if this is `false`, then Alter Ego will send a Narration to the Room if a Player
-inspects, takes, or drops a Room Item using this Prefab; or inspects, stashes, unstashes, steals, gives, crafts,
+inspects, takes, or drops a Room Item using this Prefab; or inspects, stashes, retrieves, steals, gives, crafts,
 uncrafts, or moves to another Room carrying an Inventory Item using this Prefab. Additionally, if this is `false`, then
 when an Inventory Item using this Prefab is moved to either of the Player's hands, it will appear in the `hands`
 item list in that Player's description.

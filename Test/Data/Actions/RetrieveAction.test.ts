@@ -2,11 +2,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import UnstashAction from '../../../Data/Actions/UnstashAction.ts';
+import RetrieveAction from '../../../Data/Actions/RetrieveAction.ts';
 import { clearQueue } from '../../../Modules/messageHandler.ts';
 import { createMockMessage } from '../../__mocks__/libs/discord.js';
 
-describe('UnstashAction test', () => {
+describe('RetrieveAction test', () => {
     beforeAll(async () => {
         if (!testGame.inProgress) await testGame.entityLoader.loadAll();
     });
@@ -23,8 +23,8 @@ describe('UnstashAction test', () => {
         let toiletPaperPack = testGame.entityFinder.getInventoryItem("PACK OF TOILET PAPER 2", "Vivian", "WHITE JEANS 2/RIGHT POCKET", "BAG");
         const quiver = testGame.entityFinder.getInventoryItem("VIVIANS QUIVER", "Vivian")
         expect(quiver.weight).toStrictEqual(20);
-        const unstashAction = new UnstashAction(testGame, createMockMessage(), vivian, vivian.location, false);
-        unstashAction.performUnstash(toiletPaperPack, hand, toiletPaperPack.container, toiletPaperPack.container.inventory.get(toiletPaperPack.slot));
+        const retrieveAction = new RetrieveAction(testGame, createMockMessage(), vivian, vivian.location, false);
+        retrieveAction.performRetrieve(toiletPaperPack, hand, toiletPaperPack.container, toiletPaperPack.container.inventory.get(toiletPaperPack.slot));
 
         // Test that all of the data was converted properly.
         toiletPaperPack = hand.equippedItem;

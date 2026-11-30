@@ -390,6 +390,16 @@ be shown, as long as they have at least one of the Recipe's ingredients in their
 However, if one of their [Inventory Items](inventory_item.md) is specified, all Recipes that use its [Prefab](prefab.md)
 as an ingredient will be shown. It is performed when the [recipes command](../commands/player_commands.md) is used.
 
+### Retrieve Action
+
+> [!NOTE]
+> Prior to Alter Ego version 2.1, this was called an **Unstash Action**.
+
+A **Retrieve Action** removes an Inventory Item from an [Inventory Slot](inventory_slot.md) of one of the Player's
+other Inventory Items and puts it in one of their [hands](equipment_slot.md). It is performed when the
+[retrieve](../commands/player_commands.md#retrieve) [command](../commands/moderator_commands.md#retrieve) is used.
+It can also be performed with [interactables](../interactables.md).
+
 ### Say Action
 
 A **Say Action** sends the given dialog to all relevant destinations. How this works is detailed here.
@@ -538,13 +548,6 @@ does not lock the Exit's corresponding [link](exit.md#link)---that must be done 
 
 An **Unsolve Action** [unsolves](puzzle.md#solved) a Puzzle and clears its [outcome](puzzle.md#outcome). It is performed
 when the [puzzle](../commands/moderator_commands.md#puzzle) [command](../commands/bot_commands.md#puzzle) is used.
-
-### Unstash Action
-
-An **Unstash Action** removes an Inventory Item from an [Inventory Slot](inventory_slot.md) of one of the Player's
-other Inventory Items and puts it in one of their [hands](equipment_slot.md). It is performed when the
-[unstash](../commands/player_commands.md#unstash) [command](../commands/moderator_commands.md#unstash) is used.
-It can also be performed with [interactables](../interactables.md).
 
 ### Use Action
 

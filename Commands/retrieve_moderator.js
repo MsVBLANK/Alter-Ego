@@ -1,4 +1,4 @@
-import UnstashAction from '../Data/Actions/UnstashAction.ts';
+import RetrieveAction from '../Data/Actions/RetrieveAction.ts';
 import InventoryItem from '../Data/InventoryItem.ts';
 
 /** @import Moderator from '../Data/Moderator.ts' */
@@ -7,18 +7,18 @@ import InventoryItem from '../Data/InventoryItem.ts';
 
 /** @type {CommandConfig} */
 export const config = {
-    name: "unstash_moderator",
+    name: "retrieve_moderator",
     description: "Moves an inventory item into a player's hand.",
     details: `Moves an inventory item from a container item in the given player's inventory into their hand. They must `
-        + `have a free hand to unstash an item. The item's prefab ID or container identifier must be used. If the `
-        + `player unstashes a non-discreet item, this will be narrated in the room.\n\n`
-        + `It is possible to specify a container to unstash an item from. To do so, enter "from" after the item's `
+        + `have a free hand to retrieve an item. The item's prefab ID or container identifier must be used. If the `
+        + `player retrieves a non-discreet item, this will be narrated in the room.\n\n`
+        + `It is possible to specify a container to retrieve an item from. To do so, enter "from" after the item's `
         + `identifier, followed by the container item's prefab ID or container identifier. If the container item has `
-        + `multiple inventory slots, you can also specify which slot to unstash the item from. To do so, enter the `
+        + `multiple inventory slots, you can also specify which slot to retrieve the item from. To do so, enter the `
         + `ID of the inventory slot followed by "of" before the container's identifier.\n\n`
         + `This command supports NPC latching. For more information, see the help details for the \`latch\` command.`,
     usableBy: "Moderator",
-    aliases: ["unstash", "retrieve", "r"],
+    aliases: ["retrieve", "unstash", "draw", "withdraw", "extract", "r"],
     requiresGame: true
 };
 
@@ -27,9 +27,9 @@ export const config = {
  * @returns {string}
  */
 export function usage(settings) {
-    return `${settings.commandPrefix}unstash Vivian's VIVIANS LAPTOP\n`
-        + `${settings.commandPrefix}retrieve Nero KATANA from KATANA SHEATH\n`
-        + `${settings.commandPrefix}r Kyra's MASTER KEY from RIGHT POCKET of KYRAS LAB COAT 5\n`
+    return `${settings.commandPrefix}retrieve Vivian's VIVIANS LAPTOP\n`
+        + `${settings.commandPrefix}draw Nero KATANA from KATANA SHEATH\n`
+        + `${settings.commandPrefix}unstash Kyra's MASTER KEY from RIGHT POCKET of KYRAS LAB COAT 5\n`
         + `${settings.commandPrefix}r Haru WATER BOTTLE from SIDE POUCH of GREEN BACKPACK 1`;
 }
 
@@ -137,9 +137,9 @@ export async function execute(game, message, command, args, moderator) {
         }
         else return game.communicationHandler.reply(message, `Couldn't find item "${parsedInput}" in ${player.name}'s inventory.`);
     }
-    if (item !== null && container === null) return game.communicationHandler.reply(message, `${item.getIdentifier()} is not contained in another item and cannot be unstashed.`);
+    if (item !== null && container === null) return game.communicationHandler.reply(message, `${item.getIdentifier()} is not contained in another item and cannot be retrieved.`);
 
-    const action = new UnstashAction(game, message, player, player.location, true);
-    action.performUnstash(item, hand, container, slot);
+    const action = new RetrieveAction(game, message, player, player.location, true);
+    action.performRetrieve(item, hand, container, slot);
     action.sendSuccessMessageToCommandChannel();
 }

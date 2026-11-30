@@ -149,6 +149,6 @@
   [ "luna companions", "", "FALSE", "FALSE", "", "", "", "", "", "", "", "Player recognizes the voices of their companions." ],
   [ "kiara companions", "", "FALSE", "FALSE", "", "", "", "", "", "", "knows Astrid", "Player recognizes the voices of their companions." ],
   [ "amadeus companions", "", "FALSE", "FALSE", "", "", "", "", "", "", "knows Kyra, knows Vivian, knows Astrid, knows Nero, knows Asuka, knows Luna, knows Kiara", "Player recognizes the voices of their companions." ],
-  [ "messing with items while Vivian edits the sheet", "", "FALSE", "FALSE", "", "", "", "", "", "", "disable take, disable drop, disable stash, disable unstash, disable equip, disable unequip, disable use", "Player cannot manipulate items in any way." ],
+  [ "messing with items while Vivian edits the sheet", "", "FALSE", "FALSE", "", "", "", "", "", "", "disable take, disable drop, disable stash, disable retrieve, disable equip, disable unequip, disable use", "Player cannot manipulate items in any way." ],
   [ "paused", "", "FALSE", "TRUE", "", "", "", "", "", "", "disable all, no speech", "Player cannot do anything." ]
 ]

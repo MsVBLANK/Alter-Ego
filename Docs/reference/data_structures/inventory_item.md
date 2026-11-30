@@ -182,7 +182,7 @@ on [Equipment Slots](equipment_slot.md).
 
 This is the identifier of the container the Inventory Item can be found in. An Inventory Item's container is the
 Inventory Item whose description will mention it in an [item list](../../moderator_guide/writing_descriptions.md#il).
-When the Inventory Item is unstashed, the Inventory Item will no longer appear in the item list in its container. Note
+When the Inventory Item is retrieved, the Inventory Item will no longer appear in the item list in its container. Note
 that the Inventory Item's container must belong to the same Player and Equipment Slot as the Inventory Item itself.
 
 In order to properly specify an Inventory Item's container, the container's identifier must be given, as well as the ID
@@ -234,7 +234,7 @@ is contained in. If this Inventory Item is not contained inside of another Inven
   `this.quantity`
 
 This is a whole number indicating how many instances of this Inventory Item there are in the given container. So long
-as its quantity is greater than 0, this Inventory Item can be inspected and unstashed from its container. Unlike
+as its quantity is greater than 0, this Inventory Item can be inspected and retrieved from its container. Unlike
 Room Items, Inventory Items cannot have an infinite quantity; a value must be provided. Inventory Items capable of
 containing other Inventory Items cannot have a quantity greater than 1. Multiple instances of container Inventory
 Items must be entered as entirely different Inventory Items on the sheet, but they will be considered the same in

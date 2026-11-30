@@ -1052,6 +1052,10 @@ export default class Player extends RecipeProcessor implements PersistentGameEnt
      */
     canUseCommand(command: string): boolean {
         if (this.hasBehaviorAttribute(`disable ${command}`)) return false;
+        if (command === "retrieve" || command === "unstash") {
+            if (this.hasBehaviorAttribute("disable retrieve") || this.hasBehaviorAttribute("disable unstash")) return false;
+            if (this.hasBehaviorAttribute("disable all") && !this.hasBehaviorAttribute("enable retrieve") && !this.hasBehaviorAttribute("enable unstash")) return false;
+        }
         if (this.hasBehaviorAttribute("disable all") && !this.hasBehaviorAttribute(`enable ${command}`)) return false;
         return true;
     }
@@ -1063,6 +1067,12 @@ export default class Player extends RecipeProcessor implements PersistentGameEnt
     getStatusEffectsDisablingCommand(command: string): Status[] {
         if (this.hasBehaviorAttribute(`disable ${command}`))
             return this.getBehaviorAttributeStatusEffects(`disable ${command}`);
+        if (command === "retrieve" || command === "unstash") {
+            if (this.hasBehaviorAttribute("disable retrieve") || this.hasBehaviorAttribute("disable unstash"))
+                return this.getBehaviorAttributeStatusEffects("disable retrieve").concat(this.getBehaviorAttributeStatusEffects("disable unstash"));
+            if (this.hasBehaviorAttribute("disable all") && !this.hasBehaviorAttribute("enable retrieve") && !this.hasBehaviorAttribute("enable unstash"))
+                return this.getBehaviorAttributeStatusEffects("disable all");
+        }
         if (this.hasBehaviorAttribute("disable all") && !this.hasBehaviorAttribute(`enable ${command}`))
             return this.getBehaviorAttributeStatusEffects("disable all");
         return [];
@@ -1416,12 +1426,12 @@ export default class Player extends RecipeProcessor implements PersistentGameEnt
     /**
      * Moves an inventory item from a container in the player's inventory to the player's hand.
      *
-     * @param item - The inventory item to unstash.
+     * @param item - The inventory item to retrieve.
      * @param handEquipmentSlot - The hand equipment slot to put the inventory item in.
      * @param container - The inventory item's current container.
      * @param inventorySlot - The {@link InventorySlot|inventory slot} the inventory item is currently in.
      */
-    unstash(item: InventoryItem, handEquipmentSlot: EquipmentSlot, container: InventoryItem, inventorySlot: InventorySlot<InventoryItem>): void {
+    retrieve(item: InventoryItem, handEquipmentSlot: EquipmentSlot, container: InventoryItem, inventorySlot: InventorySlot<InventoryItem>): void {
         // Remove the inventory item from its container.
         itemManager.removeStashedItem(item, container, inventorySlot, this.inventory.get(item.equipmentSlot));
         // Put the item in the player's hand.

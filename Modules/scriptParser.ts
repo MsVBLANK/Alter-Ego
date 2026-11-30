@@ -201,6 +201,7 @@ export const SCRIPT_SCOPE_OPTIONS = {
         'drop',
         'give',
         'stash',
+        'retrieve',
         'unstash',
         'equip',
         'directEquip',

@@ -182,11 +182,11 @@ export default class InventoryItem extends ItemInstance implements PersistentGam
 	}
 
 	/**
-	 * Returns the args for the Unstash ActionDirective for this inventory item.
+	 * Returns the args for the Retrieve ActionDirective for this inventory item.
      *
      * @returns [identifier, containerName, equipmentSlot, proceduralSelectionsString]
 	 */
-	getUnstashActionDirectiveArgs(): [string, string, string, string] {
+	getRetrieveActionDirectiveArgs(): [string, string, string, string] {
 		return [this.getIdentifier(), this.containerName, this.equipmentSlot, this.proceduralSelectionsString];
 	}
 

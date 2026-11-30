@@ -18,7 +18,7 @@ import StopAction from "../Data/Actions/StopAction.ts";
 import TakeAction from "../Data/Actions/TakeAction.ts";
 import DropAction from "../Data/Actions/DropAction.ts";
 import StashAction from "../Data/Actions/StashAction.ts";
-import UnstashAction from "../Data/Actions/UnstashAction.ts";
+import RetrieveAction from "../Data/Actions/RetrieveAction.ts";
 import EquipAction from "../Data/Actions/EquipAction.ts";
 import UnequipAction from "../Data/Actions/UnequipAction.ts";
 import CraftAction from "../Data/Actions/CraftAction.ts";
@@ -332,14 +332,14 @@ export default class ClientInteractionHandler {
                 return true;
             }
         }
-        if (action instanceof UnstashAction) {
+        if (action instanceof RetrieveAction) {
             const args = interactable.actionDirective.getArgs();
             const parsedArgs = action.parseInteractionArgs(args);
             const validatedArgs = action.validateInteractionArgs(parsedArgs);
             if (validatedArgs.length === 4) {
-                action.performUnstash(validatedArgs[0], validatedArgs[1], validatedArgs[2], validatedArgs[3]);
+                action.performRetrieve(validatedArgs[0], validatedArgs[1], validatedArgs[2], validatedArgs[3]);
                 this.#replyOrDeleteActionResponse(action, interaction, reply);
-                this.#logInteraction("UnstashAction", author, timestamp, validatedArgs);
+                this.#logInteraction("RetrieveAction", author, timestamp, validatedArgs);
                 return true;
             }
         }

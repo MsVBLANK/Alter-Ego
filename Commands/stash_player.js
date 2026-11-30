@@ -15,7 +15,7 @@ export const config = {
         + `in the first slot it has. Note that each slot has a maximum capacity that it can hold, so if it's too full or too small to contain the item `
         + `you're trying to stash, you won't be able to stash it there.\n\n`
         + `If you stash a very large item (a sword, for example), this will be narrated in the room, so other players will see you stash it.\n\n`
-        + `To retrieve a stashed item and put it in your hand, use the \`unstash\` command.`,
+        + `To retrieve a stashed item and put it in your hand, use the \`retrieve\` command.`,
     usableBy: "Player",
     aliases: ["stash", "store", "s"],
     requiresGame: true
@@ -94,7 +94,7 @@ export async function execute(game, message, command, args, player) {
     if (!hand && game.entityFinder.getPlayerHandHoldingItem(player, input))
         return game.communicationHandler.reply(message, `You can't stash ${containerItem.name} ${containerItem.prefab.preposition} itself.`);
     const item = hand ? hand.equippedItem : undefined;
-    if (item === undefined) return game.communicationHandler.reply(message, `Couldn't find item "${input}" in either of your hands. If this item is elsewhere in your inventory, please unequip or unstash it before trying to stash it.`);
+    if (item === undefined) return game.communicationHandler.reply(message, `Couldn't find item "${input}" in either of your hands. If this item is elsewhere in your inventory, please unequip or retrieve it before trying to stash it.`);
     // Ensure an inventory item can't be stashed inside an inventory item that it contains.
     let container = containerItem.container;
     while (container !== null) {

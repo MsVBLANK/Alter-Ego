@@ -54,7 +54,7 @@ export async function execute(game, message, command, args, player) {
 
     const hand = game.entityFinder.getPlayerHandHoldingItem(player, itemName, undefined, undefined, "player");
     const item = hand ? hand.equippedItem : undefined;
-    if (item === undefined) return game.communicationHandler.reply(message, `Couldn't find item "${itemName}" in either of your hands. If this item is elsewhere in your inventory, please unequip or unstash it before trying to equip it.`);
+    if (item === undefined) return game.communicationHandler.reply(message, `Couldn't find item "${itemName}" in either of your hands. If this item is elsewhere in your inventory, please unequip or retrieve it before trying to equip it.`);
     if (!item.prefab.equippable || item.prefab.equipmentSlots.length === 0) return game.communicationHandler.reply(message, `${itemName} is not equippable.`);
 
     // If no slot name was given, pick the first one this item can be equipped to.

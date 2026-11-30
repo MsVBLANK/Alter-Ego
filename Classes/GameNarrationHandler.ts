@@ -780,21 +780,21 @@ export default class GameNarrationHandler {
     }
 
     /**
-     * Narrates an unstash action.
+     * Narrates a retrieve action.
      * @param action - The action that initiated this narration.
-     * @param item - The item being unstashed.
-     * @param container - The container to unstash the item from.
-     * @param inventorySlot - The inventory slot to unstash the item from.
-     * @param player - The player performing the unstash action.
+     * @param item - The item being retrieved.
+     * @param container - The container to retrieve the item from.
+     * @param inventorySlot - The inventory slot to retrieve the item from.
+     * @param player - The player performing the retrieve action.
      * @param interactables - An array of interactables to send to the player alongside their notification. Optional.
      */
-    narrateUnstash(action: Action, item: InventoryItem, container: InventoryItem, inventorySlot: InventorySlot<InventoryItem>, player: Player, interactables: Interactable[] = []) {
+    narrateRetrieve(action: Action, item: InventoryItem, container: InventoryItem, inventorySlot: InventorySlot<InventoryItem>, player: Player, interactables: Interactable[] = []) {
         const messageType = MessageDisplayType.STANDARD;
         const slotPhrase = container.getSlotPhrase(inventorySlot);
-        const notification = this.#game.notificationGenerator.generateUnstashNotification(player, true, item.singleContainingPhrase, slotPhrase, container.name);
+        const notification = this.#game.notificationGenerator.generateRetrieveNotification(player, true, item.singleContainingPhrase, slotPhrase, container.name);
         this.sendNotification(player, action, notification, messageType, undefined, undefined, interactables);
         if (!item.prefab.discreet) {
-            const narration = this.#game.notificationGenerator.generateUnstashNotification(player, false, item.singleContainingPhrase, slotPhrase, container.name);
+            const narration = this.#game.notificationGenerator.generateRetrieveNotification(player, false, item.singleContainingPhrase, slotPhrase, container.name);
             this.#sendNarration(messageType, action, player, narration);
         }
     }

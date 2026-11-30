@@ -37,7 +37,7 @@ import InspectAction from "../Data/Actions/InspectAction.ts";
 import TakeAction from "../Data/Actions/TakeAction.ts";
 import DropAction from "../Data/Actions/DropAction.ts";
 import StashAction from "../Data/Actions/StashAction.ts";
-import UnstashAction from "../Data/Actions/UnstashAction.ts";
+import RetrieveAction from "../Data/Actions/RetrieveAction.ts";
 import EquipAction from "../Data/Actions/EquipAction.ts";
 import UnequipAction from "../Data/Actions/UnequipAction.ts";
 import CraftAction from "../Data/Actions/CraftAction.ts";
@@ -527,30 +527,30 @@ export default class ClientInteractableManager {
     }
 
     /**
-     * Creates Interactables for a list of unstashable inventory items and adds them to the cache.
-     * @param entities - A list of unstashable inventory items to create Interactables for.
+     * Creates Interactables for a list of retrievable inventory items and adds them to the cache.
+     * @param entities - A list of retrievable inventory items to create Interactables for.
      * @param player - The player these interactables are being created for.
      * @param user - The user these interactables are being created for. Defaults to the given player.
      */
-    private createUnstashActionInteractables(entities: InventoryItem[], player: Player, user: User = player): ButtonOrStringSelectMenuInteractable[] {
-        if (!player.canUseCommand("unstash")) return [];
-        const interactableOptions: InteractableOptions<UnstashAction>[] = [];
+    private createRetrieveActionInteractables(entities: InventoryItem[], player: Player, user: User = player): ButtonOrStringSelectMenuInteractable[] {
+        if (!player.canUseCommand("retrieve")) return [];
+        const interactableOptions: InteractableOptions<RetrieveAction>[] = [];
         for (const entity of entities) {
-            const actionDirective = this.#createActionDirective(UnstashAction, entity.getUnstashActionDirectiveArgs(), user, player);
+            const actionDirective = this.#createActionDirective(RetrieveAction, entity.getRetrieveActionDirectiveArgs(), user, player);
             const stringSelectLabel = `${entity.name}`;
-            const buttonLabel = `Unstash ${stringSelectLabel}`;
+            const buttonLabel = `Retrieve ${stringSelectLabel}`;
             const containerString = entity.container !== null && entity.container.inventory.size > 1 ?
                 ` from ${entity.slot} of ${entity.container.name}`
                 : ` from ${entity.container.name}`;
-            const description = `Unstash ${entity.name}${containerString}`;
+            const description = `Retrieve ${entity.name}${containerString}`;
             interactableOptions.push(new InteractableOptions(actionDirective, buttonLabel, stringSelectLabel, description));
         }
         const uniqueEntityNames = new Set(entities.map(entity => entity.name));
         if (entities.length > 4 || uniqueEntityNames.size !== entities.length) {
-            const actionDirective = this.#createActionDirective(UnstashAction, ["UnstashAction Menu"], user, player);
-            return this.#createStringSelectMenuInteractable(actionDirective, interactableOptions, "Unstash", ActionPriority.UNSTASH);
+            const actionDirective = this.#createActionDirective(RetrieveAction, ["RetrieveAction Menu"], user, player);
+            return this.#createStringSelectMenuInteractable(actionDirective, interactableOptions, "Retrieve", ActionPriority.RETRIEVE);
         }
-        else return this.#createButtonInteractables(interactableOptions, ButtonStyle.Primary, ActionPriority.UNSTASH);
+        else return this.#createButtonInteractables(interactableOptions, ButtonStyle.Primary, ActionPriority.RETRIEVE);
     }
 
     /**
@@ -1260,19 +1260,19 @@ export default class ClientInteractableManager {
     }
 
     /**
-     * Generates an array of unstash interactables based on what the player is currently able to unstash.
-     * @param player - The player who can perform an unstash action.
+     * Generates an array of retrieve interactables based on what the player is currently able to retrieve.
+     * @param player - The player who can perform a retrieve action.
      * @param user - The user these interactables are being created for. Defaults to the given player.
-     * @param freeHand - The player's free hand which can unstash an inventory item. Defaults to their first free hand, if they have one.
+     * @param freeHand - The player's free hand which can retrieve an inventory item. Defaults to their first free hand, if they have one.
      */
-    getUnstashInteractables(player: Player, user: User = player, freeHand: EquipmentSlot = this.#game.entityFinder.getPlayerFreeHand(player)): Interactable[] {
+    getRetrieveInteractables(player: Player, user: User = player, freeHand: EquipmentSlot = this.#game.entityFinder.getPlayerFreeHand(player)): Interactable[] {
         let interactables: Interactable[] = [];
         const playerItems = this.#game.entityFinder.getInventoryItems(undefined, player.name);
         const playerContainerItems = playerItems.filter(item => item.inventory.size > 0);
         if (freeHand && playerContainerItems.length > 0) {
             const stashedItems = playerItems.filter(item => item.container !== null);
             if (stashedItems.length > 0) {
-                interactables = interactables.concat(this.createUnstashActionInteractables(stashedItems, player, user));
+                interactables = interactables.concat(this.createRetrieveActionInteractables(stashedItems, player, user));
             }
         }
         return interactables;

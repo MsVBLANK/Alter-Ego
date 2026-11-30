@@ -310,18 +310,18 @@ export default class GameLogHandler {
     }
 
     /**
-     * Logs an unstash action.
-     * @param item - The item that was unstashed.
+     * Logs a retrieve action.
+     * @param item - The item that was retrieved.
      * @param player - The player who performed the action.
-     * @param container - The container the item was unstashed from.
-     * @param inventorySlot - The inventory slot the item was unstashed from.
+     * @param container - The container the item was retrieved from.
+     * @param inventorySlot - The inventory slot the item was retrieved from.
      * @param forced - Whether or not the player was forced to perform the action.
      */
-    logUnstash(item: InventoryItem, player: Player, container: InventoryItem, inventorySlot: InventorySlot<InventoryItem>, forced: boolean) {
+    logRetrieve(item: InventoryItem, player: Player, container: InventoryItem, inventorySlot: InventorySlot<InventoryItem>, forced: boolean) {
         const forcedString = this.#getForcedString(forced);
         const itemIdentifier = item.getIdentifier();
         const containerIdentifier = container.getIdentifier();
-        this.#sendLogMessage(`${this.#getTime()} - ${player.name} ${forcedString}unstashed ${itemIdentifier} from ${inventorySlot.id} of ${player.originalPronouns.dpos} ${containerIdentifier} in ${player.location.channel}`);
+        this.#sendLogMessage(`${this.#getTime()} - ${player.name} ${forcedString}retrieved ${itemIdentifier} from ${inventorySlot.id} of ${player.originalPronouns.dpos} ${containerIdentifier} in ${player.location.channel}`);
     }
 
     /**

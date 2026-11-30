@@ -38,7 +38,7 @@ export default class InventoryAction extends Action {
             interactables = interactables.concat(interactableManager.createInspectActionInteractable(inventoryItems, this.player, this.user));
         }
         interactables = interactables.concat(interactableManager.getStashInteractables(this.player, this.user));
-        interactables = interactables.concat(interactableManager.getUnstashInteractables(this.player, this.user));
+        interactables = interactables.concat(interactableManager.getRetrieveInteractables(this.player, this.user));
         interactables = interactables.concat(interactableManager.getCraftInteractables(this.player, this.user));
         interactables = interactables.concat(interactableManager.getUncraftInteractables(this.player, this.user));
         interactables = interactables.concat(interactableManager.getUseInteractables(this.player, this.user));

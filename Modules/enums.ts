@@ -35,7 +35,7 @@ export const ActionPriority = {
     QUEUE_MOVE: 7,
     QUEUE_RUN: 8,
     STASH: 10,
-    UNSTASH: 11,
+    RETRIEVE: 11,
     CRAFT: 12,
     UNCRAFT: 13,
     INSPECT: 14,

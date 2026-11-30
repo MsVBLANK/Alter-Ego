@@ -69,7 +69,7 @@ export async function execute(game, message, command, args, player) {
     // Find the item in the player's inventory.
     const giverHand = game.entityFinder.getPlayerHandHoldingItem(player, parsedInput, undefined, undefined, "player");
     const item = giverHand ? giverHand.equippedItem : undefined;
-    if (item === undefined) return game.communicationHandler.reply(message, `Couldn't find item "${parsedInput}" in either of your hands. If this item is elsewhere in your inventory, please unequip or unstash it before trying to give it.`);
+    if (item === undefined) return game.communicationHandler.reply(message, `Couldn't find item "${parsedInput}" in either of your hands. If this item is elsewhere in your inventory, please unequip or retrieve it before trying to give it.`);
 
     const action = new GiveAction(game, message, player, player.location, false);
     action.performGive(item, giverHand, recipient, recipientHand);

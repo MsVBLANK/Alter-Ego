@@ -1224,14 +1224,14 @@ export default class GameNotificationGenerator {
     }
 
     /**
-     * Generates a notification indicating the player unstashed an item.
+     * Generates a notification indicating the player retrieved an item.
      * @param player - The player referred to in this notification.
      * @param secondPerson - Whether or not the player should be referred to in second person.
      * @param itemPhrase - The single containing phrase of the item.
-     * @param slotPhrase - A phrase to refer to the slot the item is being unstashed from.
-     * @param containerName - The name of the container the item is being unstashed from.
+     * @param slotPhrase - A phrase to refer to the slot the item is being retrieved from.
+     * @param containerName - The name of the container the item is being retrieved from.
      */
-    generateUnstashNotification(player: Player, secondPerson: boolean, itemPhrase: string, slotPhrase: string, containerName: string) {
+    generateRetrieveNotification(player: Player, secondPerson: boolean, itemPhrase: string, slotPhrase: string, containerName: string) {
         const subject = secondPerson ? `You` : capitalizeFirstLetter(player.displayName);
         const verb = secondPerson ? `take` : `takes`;
         const dpos = secondPerson ? `your` : player.pronouns.dpos;

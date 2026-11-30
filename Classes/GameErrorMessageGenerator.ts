@@ -573,7 +573,7 @@ export default class GameErrorMessageGenerator {
             case "Player":
                 return `Couldn't find item "${itemName}" in either of your hands.`
                     + includeDirections ? ` If this item is elsewhere in your inventory, please ${this.getCommandString(`unequip`)} or `
-                        + `${this.getCommandString(`unstash`)} it before trying to ${verb} it.`
+                        + `${this.getCommandString(`retrieve`)} it before trying to ${verb} it.`
                     : ``;
             default:
                 return `Couldn't find inventory item "${itemName}" in either of ${player.name}'s hands.`;

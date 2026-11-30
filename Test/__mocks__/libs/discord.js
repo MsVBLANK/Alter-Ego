@@ -209,11 +209,13 @@ export function createMockGuildMemberManager() {
  */
 // @ts-ignore
 export function createMockGuild(channels = [], roles = [], members = [], client) {
+    const { Collection } = require('discord.js');
     const guild = {
         iconURL: vi.fn(() => ''),
         channels: createMockGuildChannelManager(client),
         members: createMockGuildMemberManager(),
-        roles: createMockRoleManager()
+        roles: createMockRoleManager(),
+        emojis: {cache: new Collection()}
     };
     for (const channel of channels)
         guild.channels.cache.set(channel.id, channel);
@@ -238,7 +240,7 @@ export function createMockClient() {
  * @param {*} param0
  * @returns {UserMessage}
  */
-export function createMockMessage({ content = '', member = createMockMember(), author = createMockUser(), channel = null, webhookId, client, components = [], flags = 0 } = {}) {
+export function createMockMessage({ content = '', member = createMockMember(), author = createMockUser(), channel = null, webhookId, client, components = [], flags = 0, inGuild = true } = {}) {
     const { Collection } = require('discord.js');
     const messageChannel = channel || createMockChannel();
     if (messageChannel && messageChannel.parent) messageChannel.parentId = messageChannel.parent.id;
@@ -255,6 +257,8 @@ export function createMockMessage({ content = '', member = createMockMember(), a
         member,
         author,
         channel: messageChannel,
+        // @ts-ignore
+        inGuild: vi.fn(() => inGuild),
         reply: vi.fn(async (text) => createMockMessage({ content: text, channel: messageChannel })),
         // @ts-ignore
         react: vi.fn(async () => ({})),

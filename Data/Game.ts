@@ -20,11 +20,12 @@ import GameMovementHandler from "../Classes/GameMovementHandler.ts";
 import type GameSettings from "../Classes/GameSettings.ts";
 import type GuildContext from "../Classes/GuildContext.ts";
 import PriorityQueue from "../Classes/PriorityQueue.ts";
+import DialogQueue from "../Classes/DialogQueue.ts";
 import TriggerAction from "./Actions/TriggerAction.ts";
 import Event from "./Event.ts";
+import Die from "./Die.ts";
 import type Fixture from "./Fixture.ts";
 import type Flag from "./Flag.ts";
-import Die from "./Die.ts";
 import type Gesture from "./Gesture.ts";
 import type InventoryItem from "./InventoryItem.ts";
 import type Moderator from "./Moderator.ts";
@@ -205,13 +206,17 @@ export default class Game {
      */
     moderators: Collection<string, Moderator>;
     /**
-     * A queue of messages to be sent by the messageHandler.
+     * A queue of messages to be sent via the messageHandler.
      */
     messageQueue: PriorityQueue<["mod", "tell", "mechanic", "log", "spectator"]>;
     /**
-     * A queue of message edits to be handled by the messageHandler.
+     * A queue of message edits to be processed.
      */
     editQueue: PriorityQueue<["standard"]>;
+    /**
+     * A queue of incoming messages to be processed.
+     */
+    dialogQueue: DialogQueue;
     /**
      * A timeout which sends queued messages every quarter of a second.
      */
@@ -274,6 +279,7 @@ export default class Game {
         this.moderators = new Collection();
         this.messageQueue = new PriorityQueue("Message Handler encountered exception sending message:", ['mod', 'tell', 'mechanic', 'log', 'spectator']);
         this.editQueue = new PriorityQueue("Message Handler encountered exception editing message:", ['standard']);
+        this.dialogQueue = new DialogQueue(this);
 
         // Save data to the sheet periodically.
         this.#autoSaveInterval = setInterval(
